@@ -116,10 +116,10 @@ def pack(plan_dirs, zip_path, offline=False) -> list[str]:
                     if (folder / name).is_file():
                         archive.write(folder / name, f"site/plans/{folder.name}/{name}")
             return [f.name for f in folders]
-        from .cli import PAGE, run_card
+        from .cli import home_page, run_card
         cards = [dict(card, id=folder.name) for folder in folders if (card := run_card(folder))]
         data = json.dumps(cards, ensure_ascii=False).replace("</", "<\\/")  # no early end of the script tag
-        page = PAGE.replace("const STATIC = null;", f"const STATIC = {data};")
+        page = home_page().replace("const STATIC = null;", f"const STATIC = {data};")
         archive.writestr(f"{top}/START HERE.html", page.replace("__ROOT__", "app\\out\\web"))
         archive.writestr(f"{top}/start.bat", START_BAT)
         for folder in folders:

@@ -172,15 +172,15 @@ def write_viewer(ifc_path, out_path, title=None, plan_png=None, plan_bounds=None
 def write_compare(out_path, title) -> None:
     """Review page (the plan) and 3D view side by side. "show in 3D" links in the left pane target the right pane
     by its name; browsers allow that when the pages are served (python -m dxf2ifc serve, or any local server)."""
-    Path(out_path).write_text(COMPARE.replace("__TITLE__", html.escape(title)), encoding="utf-8")
+    Path(out_path).write_text(COMPARE.replace("__TITLE__", html.escape(title)).replace("__FONTS__", fonts_css()), encoding="utf-8")
 
 
 COMPARE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>__TITLE__: plan and 3D</title>
-<style>html,body{margin:0;height:100%;background:#fff;color:#1c1c1c;font:14px Segoe UI,Arial,sans-serif}
-body{display:flex;flex-direction:column} header{padding:6px 12px;border-bottom:1px solid #ddd}
-main{flex:1;display:flex;min-height:0} iframe{flex:1;border:0;min-width:0} iframe+iframe{border-left:2px solid #ccc}</style>
-</head><body><header><b>__TITLE__</b>: the plan and what to check on the left, the model on the right.
-Click "show in 3D" next to an item to see it on the right.</header>
+<style>__FONTS__html,body{margin:0;height:100%;background:#f5f9fc;color:#13202d;font:14px Sen,"Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column} header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #dce5ee}
+header b{font-family:Domine,Georgia,serif;color:#0b2a44;font-size:15px} header span{color:#5a6b7b}
+main{flex:1;display:flex;min-height:0} iframe{flex:1;border:0;min-width:0;background:#fff} iframe+iframe{border-left:1px solid #dce5ee}</style>
+</head><body><header><b>__TITLE__</b><span>The plan and what to check on the left, the 3D model on the right. "show in 3D" opens an element on the right.</span></header>
 <main><iframe src="review.html" title="Plan and review list"></iframe>
 <iframe src="viewer.html" name="viewer" title="3D model"></iframe></main></body></html>"""
 

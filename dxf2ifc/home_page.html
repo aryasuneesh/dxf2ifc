@@ -1,92 +1,175 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DXF to IFC</title>
+<title>dxf2ifc</title>
 <style>
-:root{--ink:#1c1f24;--soft:#5b6270;--line:#dde1e7;--bg:#f5f6f8;--card:#fff;--blue:#1d5fbf;--green:#1e7b45;--red:#b3261e;--amber:#9a6700}
-*{box-sizing:border-box} [hidden]{display:none!important} body{margin:0;font:16px/1.5 "Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-header{background:#fff;border-bottom:1px solid var(--line)} .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
-header .wrap{display:flex;align-items:center;gap:12px;height:60px} header b{font-size:19px} header span{color:var(--soft);font-size:14px}
-h2{font-size:18px;margin:28px 0 12px} .muted{color:var(--soft);font-size:14px}
-#drop{display:block;border:2px dashed #b7bfcc;border-radius:10px;background:#fff;padding:34px 20px;text-align:center;cursor:pointer;margin-top:24px}
-#drop.over{border-color:var(--blue);background:#eef4fd} #drop b{font-size:18px;display:block;margin-bottom:4px}
+__FONTS__
+:root{color-scheme:light;--blue:#0171b9;--blue-d:#015a93;--navy:#0b2a44;--tint:#e8f2fa;--tint2:#f5f9fc;--ink:#13202d;--soft:#5a6b7b;--line:#dce5ee;
+  --ok:#1e7b45;--warn:#9a6700;--bad:#c0392b;--ease:cubic-bezier(.22,.8,.24,1);--shadow:0 10px 30px rgba(11,42,68,.10),0 1px 3px rgba(11,42,68,.06)}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;font:16px/1.55 Sen,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--tint2)}
+h1,h2,h3{font-family:Domine,Georgia,serif;color:var(--navy)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:12px;height:62px}
+header b{font-family:Domine,Georgia,serif;font-size:19px;color:var(--navy)} header .tag{color:var(--soft);font-size:14px}
+header select{margin-left:auto;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font:inherit;background:#fff;cursor:pointer}
+.hero{background:linear-gradient(160deg,#fff 0%,var(--tint) 100%);border-bottom:1px solid var(--line)}
+.hero .wrap{padding-top:44px;padding-bottom:40px;display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
+.hero h1{font-size:40px;line-height:1.15;margin:0 0 14px}
+.hero h1 em{font-style:normal;color:var(--blue)}
+.hero p{color:var(--soft);font-size:17px;margin:0 0 18px;max-width:520px}
+.pills{display:flex;gap:8px;flex-wrap:wrap} .pills span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;color:var(--navy)}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:230px;border:2px dashed #9fc3df;border-radius:18px;background:#fff;
+  padding:28px 20px;cursor:pointer;transition:border-color .25s,background .25s,transform .25s var(--ease),box-shadow .25s;box-shadow:var(--shadow);position:relative}
+#drop:hover{border-color:var(--blue);transform:translateY(-2px)}
+#drop.over{border-color:var(--blue);background:#f0f7fd;transform:scale(1.015)}
+#drop svg{color:var(--blue);transition:transform .4s var(--ease)} #drop:hover svg,#drop.over svg{transform:translateY(-4px)}
+#drop b{font-family:Domine,Georgia,serif;font-size:20px;color:var(--navy)}
+#drop .muted{max-width:340px}
 #drop input{position:absolute;width:1px;height:1px;opacity:0}
-details{margin-top:10px} summary{cursor:pointer;color:var(--soft);font-size:14px}
-.opts{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px} .opts label{font-size:14px;color:var(--soft)}
-.opts input{display:block;font:inherit;padding:5px 8px;width:150px;border:1px solid var(--line);border-radius:5px}
-#queue{list-style:none;padding:0;margin:14px 0 0} #queue li{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:center}
-#queue .name{font-weight:600;flex:1;overflow-wrap:anywhere} .state{font-size:14px;color:var(--soft)} .state.bad{color:var(--red)}
-.spin{width:16px;height:16px;border:2px solid #c9d3e3;border-top-color:var(--blue);border-radius:50%;animation:s 0.8s linear infinite;flex:none}
-@keyframes s{to{transform:rotate(360deg)}}
-.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:8px}
-.how div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px} .how b{display:block;font-size:15px}
-#runs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
-.card img{width:100%;height:170px;object-fit:contain;background:#fff;border-bottom:1px solid var(--line)}
-.card .body{padding:12px 14px;flex:1;display:flex;flex-direction:column;gap:6px}
-.card .title{font-weight:600;overflow-wrap:anywhere} .counts{font-size:13px;color:var(--soft)}
-.badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:10px}
-.ok{background:#e3f3e8;color:var(--green)} .warn{background:#fdf0d5;color:var(--amber)}
-.fails{font-size:13px;color:var(--amber);margin:0;padding-left:18px}
+.muted{color:var(--soft);font-size:14px}
+details.opts{margin-top:12px} details.opts summary{cursor:pointer;color:var(--soft);font-size:14px}
+.optrow{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px} .optrow label{font-size:14px;color:var(--soft)}
+.optrow input{display:block;font:inherit;padding:6px 10px;width:160px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#queue{list-style:none;padding:0;margin:14px 0 0}
+#queue li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:8px;display:flex;gap:12px;align-items:center;animation:up .4s var(--ease)}
+#queue .name{font-weight:700;flex:1;overflow-wrap:anywhere} .state{font-size:14px;color:var(--soft)} .state.bad{color:var(--bad)}
+.spin{width:18px;height:18px;border:2.5px solid var(--tint);border-top-color:var(--blue);border-radius:50%;animation:s .8s linear infinite;flex:none}
+@keyframes s{to{transform:rotate(360deg)}} @keyframes up{from{opacity:0;transform:translateY(10px)}}
+section{padding:8px 0 10px} h2{font-size:24px;margin:34px 0 14px;display:flex;align-items:center;gap:10px}
+h2 .count{font:700 13px Sen,sans-serif;background:var(--tint);color:var(--blue);border-radius:99px;padding:2px 10px}
+#runs{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(11,42,68,.05);
+  transition:transform .3s var(--ease),box-shadow .3s;animation:up .5s var(--ease) both}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.card .thumb{height:180px;background:#fff;border-bottom:1px solid var(--line);overflow:hidden}
+.card img{width:100%;height:100%;object-fit:contain;transition:transform .6s var(--ease)} .card:hover img{transform:scale(1.04)}
+.card .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column;gap:8px}
+.card .title{font-family:Domine,Georgia,serif;font-weight:700;color:var(--navy);overflow-wrap:anywhere}
+.stats{display:flex;gap:6px;flex-wrap:wrap} .stats span{background:var(--tint2);border-radius:8px;padding:2px 8px;font-size:12.5px;color:var(--soft)} .stats b{color:var(--navy)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px}
+.ok{background:#e3f3e8;color:var(--ok)} .warn{background:#fdf0d5;color:var(--warn)} .info{background:var(--tint);color:var(--blue)}
+.fails{font-size:13px;color:var(--warn);margin:0;padding-left:18px}
 .actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
-.btn{display:inline-block;font:inherit;font-size:14px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;cursor:pointer}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff} .btn:hover{filter:brightness(0.95)}
-.btn:focus-visible,#drop:focus-within{outline:3px solid #8db4ef;outline-offset:2px}
-#empty{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px} footer{margin:40px 0 30px;font-size:13px;color:var(--soft)}
+.btn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;padding:7px 13px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;cursor:pointer;transition:all .2s}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff} .btn.primary:hover{background:var(--blue-d);color:#fff}
+.btn:focus-visible,#drop:focus-within{outline:3px solid #8cc1e6;outline-offset:2px}
+.ghost{font-size:12.5px;color:var(--soft);text-decoration:none;padding:7px 4px} .ghost:hover{color:var(--blue)}
+#empty{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.steps div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14.5px;color:var(--soft)}
+.steps b{display:block;font-family:Domine,Georgia,serif;font-size:16px;color:var(--navy);margin-bottom:4px}
+.steps i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:13px;margin-bottom:8px}
+#offline{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#offline div{background:#fff;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:14px;padding:16px 18px;font-size:14.5px}
+#offline b{display:block;font-family:Domine,Georgia,serif;color:var(--navy);margin-bottom:4px}
+footer{margin:40px 0 30px;font-size:13px;color:var(--soft)}
+.fade{animation:up .6s var(--ease) both} .d1{animation-delay:.08s} .d2{animation-delay:.16s}
+@media (max-width:860px){.hero .wrap{grid-template-columns:1fr} .hero h1{font-size:31px} #offline{grid-template-columns:1fr} header .tag{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><div class="wrap"><b>DXF to IFC</b><span>2D floor plans to BIM models, on this computer</span></div></header>
+<header><div class="wrap"><svg width="30" height="30" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0171b9"/><path d="M6 18 L6 10 L13 6 L20 10 L20 18 L13 22 Z M6 10 L13 14 L20 10 M13 14 L13 22" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <b>dxf2ifc</b><span class="tag" data-i18n="tag">2D floor plans to BIM models, on this computer</span>
+  <select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option></select></div></header>
+
+<div class="hero"><div class="wrap">
+  <div class="fade"><h1 data-i18n-html="title">From a 2D floor plan to a <em>model you can check</em>.</h1>
+    <p data-i18n="lead">Drop a DXF plan. In a few seconds you get an IFC model, a 3D view and the short list of points to verify, with every element traced back to the drawing.</p>
+    <div class="pills"><span>IFC4 + IFC2X3</span><span data-i18n="p2">No upload, no cloud</span><span data-i18n="p3">~2 s per plan</span><span data-i18n="p4">FR · DE · EN plans</span></div></div>
+  <div class="fade d1" id="convert">
+    <div id="offline" hidden><div><b data-i18n="o1t">A copy to look at</b><span data-i18n="o1">The plans below are already converted: open the 3D view, the review page or both side by side, or take the IFC files into your BIM software. Nothing needs installing.</span></div>
+      <div><b data-i18n="o2t">Convert your own DXF files</b><span data-i18n="o2">Close this page and double-click start.bat in this folder. It needs Python 3.10 or newer; the first start installs the converter (a few minutes, internet needed). This page then opens with a drop zone. Your files stay on your computer.</span></div></div>
+    <label id="drop" tabindex="-1"><input type="file" id="file" accept=".dxf" multiple>
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+      <b data-i18n="dropT">Drop DXF floor plans here</b>
+      <span class="muted" data-i18n="dropS">or click to choose. One storey per file. Converted on this computer; nothing is sent anywhere.</span></label>
+    <details class="opts"><summary data-i18n="opts">Storey settings (optional)</summary><div class="optrow">
+      <label><span data-i18n="elev">Elevation (m)</span><input id="elevation" inputmode="decimal" placeholder="—"></label>
+      <label><span data-i18n="height">Storey height (m)</span><input id="height" inputmode="decimal" placeholder="3.00"></label></div>
+      <p class="muted" data-i18n="optsHelp">Leave empty to read the elevation from the drawing and use 3.00 m height. Applies to the files you add next.</p></details>
+    <ul id="queue" aria-live="polite"></ul>
+  </div>
+</div></div>
+
 <main class="wrap">
-<div id="offline" class="how" hidden><div><b>A copy to look at</b>The plans below were converted for you: open the 3D viewer,
-  the review page or both side by side, or take the IFC files into your own BIM software. Nothing needs installing.</div>
-  <div><b>Convert your own DXF files</b>Close this page and double-click <code>start.bat</code> in this folder. It needs
-  Python 3.10 or newer (python.org); the first start installs the converter, which takes a few minutes and needs internet.
-  This page then opens with a drop zone. Your files stay on your computer.</div></div>
-<label id="drop" tabindex="-1"><input type="file" id="file" accept=".dxf" multiple>
-  <b>Drop DXF floor plans here, or click to choose</b>
-  <span class="muted">One storey per file. Files are converted on this computer; nothing is sent anywhere.</span></label>
-<details><summary>Storey settings (optional)</summary><div class="opts">
-  <label>Elevation (m)<input id="elevation" inputmode="decimal" placeholder="from drawing"></label>
-  <label>Storey height (m)<input id="height" inputmode="decimal" placeholder="3.00"></label></div>
-  <p class="muted">Leave empty to read the elevation from the drawing and use 3.00 m height. Applies to the files you add next.</p></details>
-<ul id="queue" aria-live="polite"></ul>
+<section><h2><span data-i18n="conv">Models</span> <span class="count" id="n">0</span></h2><div id="runs"></div><p id="empty" hidden data-i18n="empty">No conversions yet. Drop a DXF above to start.</p></section>
 
-<h2>Conversions</h2><div id="runs"></div><p id="empty" hidden>No conversions yet. Drop a DXF above to start.</p>
-
-<h2>How it works</h2><div class="how">
-  <div><b>1. Read</b>Layers are sorted into walls, doors, windows, stairs, columns... by name rules and geometry, without AI by default.</div>
-  <div><b>2. Build</b>Walls, openings, slabs, rooms (IfcSpace with name, area, use), stairs and columns become IFC4 and IFC2X3 elements. No two elements share space.</div>
-  <div><b>3. Check</b>12 requirement checks run on every model. Each element carries how sure the converter is and why.</div>
-  <div><b>4. Review</b>Open the 3D viewer (Blender-style keys, press ?) or the review page to mark items correct or wrong.</div>
-</div>
-<footer>Runs locally with <code>python -m dxf2ifc serve</code>. Output folder: <code>__ROOT__</code>.</footer>
+<section><h2 data-i18n="how">How it works</h2><div class="steps">
+  <div><i>1</i><b data-i18n="s1t">Read</b><span data-i18n="s1">Layers are sorted into walls, doors, windows, stairs and columns by name rules and geometry, in French, German and English. No AI needed.</span></div>
+  <div><i>2</i><b data-i18n="s2t">Build</b><span data-i18n="s2">Walls, openings, slabs, rooms with name, area and use, stairs, columns and the structural grid become IFC4 and IFC2X3. No two elements share space.</span></div>
+  <div><i>3</i><b data-i18n="s3t">Check</b><span data-i18n="s3">12 requirement checks run on every model. Each element carries how sure the converter is, the rule used and its source in the drawing.</span></div>
+  <div><i>4</i><b data-i18n="s4t">Inspect</b><span data-i18n="s4">The 3D view works like Blender: section box, plan cut, measure, walk, the 2D plan one click away. Review notes are optional.</span></div>
+</div></section>
+<footer><span data-i18n="foot">Runs locally with python -m dxf2ifc serve. Output folder:</span> <code>__ROOT__</code></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
 const queue = [];
 let busy = false;
 const STATIC = null;  // the emailed copy (share-pack --offline) puts its plans here: no server, no upload
-
-function card(r) {
-  const passed = r.failed.length === 0, open = f => STATIC ? `plans/${encodeURIComponent(r.id)}/${f}` : `/out/${r.id}/${f}`;
-  return `<article class="card">${r.thumb ? `<img src="${open("plan.png")}" alt="2D plan of ${esc(r.file)}" loading="lazy">` : ""}
-  <div class="body"><div class="title">${esc(r.file)}</div>
-  <div class="counts">${esc(r.date)} &middot; ${r.walls} walls &middot; ${r.openings} openings &middot; ${r.rooms} rooms${r.seconds != null ? ` &middot; ${r.seconds} s` : ""}</div>
-  <div><span class="badge ${passed ? "ok" : "warn"}">${r.passed} of ${r.passed + r.failed.length} checks passed</span>
-  ${r.review ? ` <span class="badge warn">${r.review} to review</span>` : ""}</div>
-  ${passed ? "" : `<ul class="fails">${r.failed.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`}
-  <div class="actions"><a class="btn primary" href="${open("viewer.html")}" target="_blank">Open 3D</a>
-  <a class="btn" href="${open("review.html")}" target="_blank">Review</a>
-  <a class="btn" href="${open("compare.html")}" target="_blank">Plan + 3D</a>
-  <a class="btn" href="${open("model.ifc")}" download="${esc(r.stem)}.ifc">IFC4</a>
-  <a class="btn" href="${open("model_ifc2x3.ifc")}" download="${esc(r.stem)}_ifc2x3.ifc">IFC2X3</a></div></div></article>`;
+const L = {
+ en: {walls: "walls", openings: "openings", rooms: "rooms", checks: "{a} of {b} checks", review: "{n} to review", open3d: "Open 3D", reviewB: "Review", both: "Plan + 3D",
+  waiting: "Waiting", converting: "Converting… {s} s", failed: "Could not convert: ", empty2: "No models in this copy."},
+ fr: {tag: "Des plans 2D aux modèles BIM, sur cet ordinateur", title: "D'un plan 2D à un <em>modèle vérifiable</em>.",
+  lead: "Déposez un plan DXF. En quelques secondes : un modèle IFC, une vue 3D et la courte liste des points à vérifier, chaque élément relié au dessin.",
+  p2: "Ni envoi, ni cloud", p3: "~2 s par plan", p4: "Plans FR · DE · EN", o1t: "Une copie à consulter", o1: "Les plans ci-dessous sont déjà convertis : ouvrez la vue 3D, la page de revue ou les deux côte à côte, ou utilisez les fichiers IFC dans votre logiciel BIM. Rien à installer.",
+  o2t: "Convertir vos propres DXF", o2: "Fermez cette page et double-cliquez start.bat dans ce dossier. Python 3.10 ou plus récent est nécessaire ; le premier démarrage installe le convertisseur (quelques minutes, internet requis). Cette page s'ouvre ensuite avec une zone de dépôt. Vos fichiers restent sur votre ordinateur.",
+  dropT: "Déposez ici vos plans DXF", dropS: "ou cliquez pour choisir. Un niveau par fichier. Converti sur cet ordinateur ; rien n'est envoyé.", opts: "Réglages du niveau (facultatif)",
+  elev: "Altitude (m)", height: "Hauteur d'étage (m)", optsHelp: "Laissez vide pour lire l'altitude sur le dessin et utiliser 3,00 m de hauteur. S'applique aux fichiers ajoutés ensuite.",
+  conv: "Modèles", empty: "Aucune conversion. Déposez un DXF ci-dessus pour commencer.", how: "Fonctionnement",
+  s1t: "Lire", s1: "Les calques sont classés en murs, portes, fenêtres, escaliers et poteaux par règles de noms et par géométrie, en français, allemand et anglais. Sans IA.",
+  s2t: "Construire", s2: "Murs, ouvertures, dalles, pièces avec nom, surface et usage, escaliers, poteaux et trame deviennent IFC4 et IFC2X3. Aucun élément ne se chevauche.",
+  s3t: "Contrôler", s3: "12 exigences sont vérifiées sur chaque modèle. Chaque élément porte son degré de certitude, la règle utilisée et sa source dans le dessin.",
+  s4t: "Inspecter", s4: "La vue 3D fonctionne comme Blender : boîte de coupe, coupe en plan, mesure, visite, le plan 2D à un clic. Les remarques de revue sont facultatives.",
+  foot: "Fonctionne en local avec python -m dxf2ifc serve. Dossier de sortie :", walls: "murs", openings: "ouvertures", rooms: "pièces", checks: "{a} contrôles sur {b}",
+  review: "{n} à revoir", open3d: "Ouvrir en 3D", reviewB: "Revue", both: "Plan + 3D", waiting: "En attente", converting: "Conversion… {s} s", failed: "Conversion impossible : ", empty2: "Aucun modèle dans cette copie."},
+ de: {tag: "2D-Grundrisse zu BIM-Modellen, auf diesem Rechner", title: "Vom 2D-Grundriss zum <em>prüfbaren Modell</em>.",
+  lead: "Legen Sie einen DXF-Plan ab. In Sekunden erhalten Sie ein IFC-Modell, eine 3D-Ansicht und die kurze Liste der zu prüfenden Punkte; jedes Element verweist auf die Zeichnung.",
+  p2: "Kein Upload, keine Cloud", p3: "~2 s pro Plan", p4: "Pläne FR · DE · EN", o1t: "Eine Kopie zum Ansehen", o1: "Die Pläne unten sind bereits umgewandelt: 3D-Ansicht, Prüfseite oder beides nebeneinander öffnen, oder die IFC-Dateien in Ihre BIM-Software laden. Keine Installation nötig.",
+  o2t: "Eigene DXF-Dateien umwandeln", o2: "Schließen Sie diese Seite und doppelklicken Sie start.bat in diesem Ordner. Python 3.10 oder neuer wird benötigt; der erste Start installiert den Konverter (einige Minuten, Internet nötig). Danach öffnet sich diese Seite mit einer Ablagefläche. Ihre Dateien bleiben auf Ihrem Rechner.",
+  dropT: "DXF-Grundrisse hier ablegen", dropS: "oder klicken zum Auswählen. Ein Geschoss pro Datei. Umgewandelt auf diesem Rechner; nichts wird gesendet.", opts: "Geschosseinstellungen (optional)",
+  elev: "Höhe (m)", height: "Geschosshöhe (m)", optsHelp: "Leer lassen, um die Höhe aus der Zeichnung zu lesen und 3,00 m Geschosshöhe zu verwenden. Gilt für die nächsten Dateien.",
+  conv: "Modelle", empty: "Noch keine Umwandlungen. Legen Sie oben eine DXF-Datei ab.", how: "So funktioniert es",
+  s1t: "Lesen", s1: "Layer werden nach Namensregeln und Geometrie in Wände, Türen, Fenster, Treppen und Stützen sortiert, auf Französisch, Deutsch und Englisch. Ohne KI.",
+  s2t: "Aufbauen", s2: "Wände, Öffnungen, Decken, Räume mit Name, Fläche und Nutzung, Treppen, Stützen und Achsraster werden zu IFC4 und IFC2X3. Keine Überschneidungen.",
+  s3t: "Prüfen", s3: "12 Anforderungen werden an jedem Modell geprüft. Jedes Element trägt seine Sicherheit, die angewandte Regel und seine Quelle in der Zeichnung.",
+  s4t: "Ansehen", s4: "Die 3D-Ansicht funktioniert wie Blender: Schnittbox, Grundrissschnitt, Messen, Begehen, der 2D-Plan mit einem Klick. Prüfnotizen sind optional.",
+  foot: "Läuft lokal mit python -m dxf2ifc serve. Ausgabeordner:", walls: "Wände", openings: "Öffnungen", rooms: "Räume", checks: "{a} von {b} Prüfungen",
+  review: "{n} zu prüfen", open3d: "3D öffnen", reviewB: "Prüfung", both: "Plan + 3D", waiting: "Wartet", converting: "Umwandlung… {s} s", failed: "Umwandlung fehlgeschlagen: ", empty2: "Keine Modelle in dieser Kopie."}};
+let lang = "en"; try { lang = localStorage.getItem("dxf2ifc-lang") || (navigator.language || "en").slice(0, 2); } catch {}
+if (!L[lang]) lang = "en";
+const orig = new Map();
+const t = (k, v) => { let s = L[lang][k] ?? L.en[k] ?? orig.get(k) ?? k; for (const [a, b] of Object.entries(v || {})) s = s.replace("{" + a + "}", b); return s; };
+function applyLang() {
+  document.documentElement.lang = lang; $("lang").value = lang;
+  document.querySelectorAll("[data-i18n]").forEach(e => { if (!orig.has(e)) orig.set(e, e.textContent); e.textContent = L[lang][e.dataset.i18n] || orig.get(e); });
+  document.querySelectorAll("[data-i18n-html]").forEach(e => { if (!orig.has(e)) orig.set(e, e.innerHTML); e.innerHTML = L[lang][e.dataset.i18nHtml] || orig.get(e); });
 }
-async function loadRuns() {
-  const runs = STATIC || await (await fetch("/api/runs")).json();
-  $("runs").innerHTML = runs.map(card).join(""); $("empty").hidden = runs.length > 0;
+$("lang").onchange = e => { lang = e.target.value; try { localStorage.setItem("dxf2ifc-lang", lang); } catch {} applyLang(); loadRuns(); };
+let runs = [];
+function card(r, i) {
+  const passed = r.failed.length === 0, open = f => STATIC ? `plans/${encodeURIComponent(r.id)}/${f}` : `/out/${r.id}/${f}`;
+  return `<article class="card" style="animation-delay:${Math.min(i, 8) * 60}ms">${r.thumb ? `<div class="thumb"><img src="${open("plan.png")}" alt="2D plan of ${esc(r.file)}" loading="lazy"></div>` : ""}
+  <div class="body"><div class="title">${esc(r.file)}</div>
+  <div class="stats"><span><b>${r.walls}</b> ${t("walls")}</span><span><b>${r.openings}</b> ${t("openings")}</span><span><b>${r.rooms}</b> ${t("rooms")}</span>${r.seconds != null ? `<span>${r.seconds} s</span>` : ""}</div>
+  <div><span class="badge ${passed ? "ok" : "warn"}">${passed ? "✓" : "!"} ${t("checks", {a: r.passed, b: r.passed + r.failed.length})}</span>
+  ${r.review ? ` <span class="badge info">${t("review", {n: r.review})}</span>` : ""}</div>
+  ${passed ? "" : `<ul class="fails">${r.failed.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`}
+  <div class="actions"><a class="btn primary" href="${open("viewer.html")}" target="_blank">${t("open3d")}</a>
+  <a class="btn" href="${open("review.html")}" target="_blank">${t("reviewB")}</a>
+  <a class="btn" href="${open("compare.html")}" target="_blank">${t("both")}</a>
+  <a class="ghost" href="${open("model.ifc")}" download="${esc(r.stem)}.ifc">IFC4 ↓</a>
+  <a class="ghost" href="${open("model_ifc2x3.ifc")}" download="${esc(r.stem)}_ifc2x3.ifc">IFC2X3 ↓</a></div></div></article>`;
+}
+async function loadRuns(fetchNew = false) {
+  if (fetchNew || !runs.length) runs = STATIC || await (await fetch("/api/runs")).json();
+  $("runs").innerHTML = runs.map(card).join(""); $("empty").hidden = runs.length > 0; $("n").textContent = runs.length;
 }
 function add(files) {
   for (const file of files) {
     if (!/\.dxf$/i.test(file.name)) continue;
     const li = document.createElement("li");
-    li.innerHTML = `<span class="name">${esc(file.name)}</span><span class="state">Waiting</span>`;
+    li.innerHTML = `<span class="name">${esc(file.name)}</span><span class="state">${t("waiting")}</span>`;
     $("queue").append(li);
     queue.push({file, li, elevation: $("elevation").value, height: $("height").value});
   }
@@ -97,14 +180,14 @@ async function next() {
   busy = true;
   const {file, li, elevation, height} = queue.shift(), state = li.querySelector(".state"), t0 = Date.now();
   li.insertAdjacentHTML("afterbegin", '<span class="spin" aria-hidden="true"></span>');
-  const tick = setInterval(() => { state.textContent = `Converting... ${Math.round((Date.now() - t0) / 1000)} s`; }, 500);
+  const tick = setInterval(() => { state.textContent = t("converting", {s: Math.round((Date.now() - t0) / 1000)}); }, 500);
   try {
     const reply = await fetch("/run?" + new URLSearchParams({name: file.name, elevation, height}), {method: "POST", body: file});
     const data = await reply.json();
     if (!reply.ok) throw new Error(data.error);
-    li.remove(); await loadRuns();
+    li.remove(); await loadRuns(true);
   } catch (err) {
-    li.querySelector(".spin").remove(); state.classList.add("bad"); state.textContent = "Could not convert: " + err.message;
+    li.querySelector(".spin").remove(); state.classList.add("bad"); state.textContent = t("failed") + err.message;
   } finally { clearInterval(tick); busy = false; next(); }
 }
 $("file").onchange = e => { add(e.target.files); e.target.value = ""; };
@@ -112,9 +195,10 @@ const drop = $("drop");
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); };
+applyLang();
 if (STATIC) {
-  for (const el of [drop, document.querySelector("details")]) el.style.display = "none";
-  $("offline").hidden = false; $("empty").textContent = "No plans in this copy.";
+  for (const el of [drop, document.querySelector("details.opts")]) el.style.display = "none";
+  $("offline").hidden = false; $("empty").textContent = t("empty2");
 }
 loadRuns();
 </script></body></html>

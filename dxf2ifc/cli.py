@@ -91,6 +91,11 @@ def merge(plan_paths, out_path) -> list[str]:
 # ---------------------------------------------------------------- try-it page
 
 PAGE = (Path(__file__).parent / "home_page.html").read_text(encoding="utf-8")
+
+
+def home_page() -> str:
+    from .viewer import fonts_css
+    return PAGE.replace("__FONTS__", fonts_css())
 SERVED = {"review.html": "text/html; charset=utf-8", "model.ifc": "application/octet-stream",
           "model_ifc2x3.ifc": "application/octet-stream", "viewer.html": "text/html; charset=utf-8",
           "compare.html": "text/html; charset=utf-8",
@@ -130,7 +135,7 @@ def make_server(root, port=8000) -> ThreadingHTTPServer:
             path = urlparse(self.path).path
             match = re.fullmatch(r"/out/(\d+)/([a-z.]+)", path)
             if path == "/":
-                self.reply(200, PAGE.replace("__ROOT__", html.escape(str(root.resolve()))).encode("utf-8"), "text/html; charset=utf-8")
+                self.reply(200, home_page().replace("__ROOT__", html.escape(str(root.resolve()))).encode("utf-8"), "text/html; charset=utf-8")
             elif path == "/api/runs":  # newest first
                 cards = [c for c in map(run_card, reversed(runs())) if c]
                 self.reply(200, json.dumps(cards, ensure_ascii=False).encode("utf-8"), "application/json")

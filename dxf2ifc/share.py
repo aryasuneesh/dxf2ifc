@@ -101,13 +101,13 @@ def make_app(root, password=None):
 
 def pack(plan_dirs, zip_path, offline=False) -> list[str]:
     """Zip converted plans (pages and IFC files; no plan.json, no DXF).
-    Default: for hosting, with this file as the website. offline=True: the whole prototype to email: START HERE is
+    Default: for hosting, with this file as the website. offline=True: the whole tool to email: START HERE is
     the tool's home page with these plans, and start.bat runs the converter itself (upload your own DXF)."""
     folders = [Path(f) for f in plan_dirs]
     for folder in folders:
         if not (folder / "viewer.html").is_file():
             raise ValueError(f"{folder} has no viewer.html; run the plan first")
-    top = "dxf2ifc prototype"
+    top = "dxf2ifc"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
         if not offline:
             archive.write(__file__, "site/share.py")

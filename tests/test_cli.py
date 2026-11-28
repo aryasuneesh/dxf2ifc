@@ -202,7 +202,7 @@ def test_share_site_serves_plans_and_saves_feedback(tmp_path):
     assert "site/share.py" in names and "site/plans/house/compare.html" in names and not any("plan.json" in n for n in names)
     assert pack([tmp_path / "plans" / "house"], tmp_path / "mail.zip", offline=True) == ["house"]
     names = zipfile.ZipFile(tmp_path / "mail.zip").namelist()
-    top = "dxf2ifc prototype/"
+    top = "dxf2ifc/"
     assert {top + n for n in ("START HERE.html", "start.bat", "plans/house/viewer.html", "plans/house/compare.html",
                               "app/dxf2ifc/cli.py", "app/requirements.txt")} <= set(names)
     assert not any("plan.json" in n or "__pycache__" in n or n.endswith((".dxf", ".env")) for n in names)

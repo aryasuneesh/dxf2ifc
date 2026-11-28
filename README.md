@@ -7,15 +7,15 @@
 dxf2ifc reads a DXF floor plan and writes a valid IFC model: walls, openings, slabs, rooms, stairs, columns and the structural grid.
 Every element records where it came from in the drawing and how sure the converter is, so the review starts where it matters.
 
-![Python](https://img.shields.io/badge/python-3.10%2B-1d5fbf)
+![Python](https://img.shields.io/badge/python-3.10%2B-0171b9)
 ![IFC](https://img.shields.io/badge/IFC-4%20%2B%202X3-1e7b45)
 ![CPU only](https://img.shields.io/badge/runs%20on-CPU%20only-5b6270)
 ![Tests](https://img.shields.io/badge/tests-171%20passing-1e7b45)
 ![License](https://img.shields.io/badge/license-MIT-5b6270)
 
-<img src="docs/img/viewer.jpg" alt="The dxf2ifc 3D viewer: a converted test plan coloured by confidence, with the outliner on the left, the 2D plan and review questions on the right, and the toolbar at the bottom" width="860">
+<img src="docs/img/viewer.jpg" alt="The dxf2ifc 3D viewer: a converted flat with room labels, the tool shelf on the left, the outliner and properties on the right and the 2D plan tab" width="860">
 
-<sub>A converted test plan in the built-in 3D viewer: confidence colours, outliner, room labels with area and use, the source plan and the review questions.</sub>
+<sub>A converted test flat in the built-in 3D viewer: room labels with area and use, the outliner and properties, and the 2D plan one click away on the right.</sub>
 
 </div>
 
@@ -71,7 +71,18 @@ python -m venv .venv
 .venv\Scripts\python -m dxf2ifc serve
 ```
 
-Open http://127.0.0.1:8000 and drop one or more DXF files on the page. Each plan is converted on your computer and appears as a card with its 3D view, review page, side-by-side view and both IFC files.
+Open http://127.0.0.1:8000 and drop one or more DXF files on the page. Each plan is converted on your computer and appears as a card with its 3D view, review page, side-by-side view and both IFC files. The page is in English, French and German.
+
+<img src="docs/img/home.jpg" alt="The home page: a drop zone for DXF files and one card per converted plan with its counts, checks and buttons" width="860">
+
+### With Docker
+
+```bash
+docker build -t dxf2ifc .
+docker run -p 8000:8000 -v dxf2ifc-out:/data dxf2ifc
+```
+
+The same image converts files without the page: `docker run -v "$PWD:/work" dxf2ifc run /work/plan.dxf --out /work/out`.
 
 ### From the command line
 
@@ -178,17 +189,33 @@ On the five showcase plans, every model is valid with **zero overlapping element
 
 ## The 3D viewer
 
-`viewer.html` is a single file with three.js inside. It opens offline in any modern browser, and its controls follow Blender, so they feel familiar to anyone who models.
+`viewer.html` is a single file with three.js inside. It opens offline in any modern browser, and its layout follows Blender: a tool shelf on the left, a view bar on top, an axis gizmo, and an outliner with a properties panel on the right (N hides it). It shows the model in its own colours; confidence colours are one click away.
 
-- **Navigate:** orbit, pan, zoom; front, right and top views on 1, 3 and 7; orthographic on 5; an axis gizmo; frame the selection with F.
-- **Inspect:** hover for a tag, click for the IFC ID, property sets, quantities, rule and source. Shift-click several elements to get their total length, area and volume.
+- **Navigate:** orbit, pan, zoom to the pointer, with a mouse or a trackpad (two fingers orbit, Shift + two fingers pan, pinch zooms; a setting in **?** switches two fingers to zoom). Front, right and top views on 1, 3 and 7; orthographic on 5; frame the selection with F; drag-to-zoom and drag-to-move buttons.
+- **Inspect:** hover for a card with type, material, layer, confidence and size; click to select (it blinks) and see the IFC ID, dimensions, property sets, quantities, rule and the source layer and handles in the drawing. Shift-click several elements to get their total length, area and volume.
 - **Cut:** a section box with draggable handles (Shift+B), or a horizontal cut at 1.2 m like a printed plan (Alt+B). Cut faces are filled.
 - **Organise:** an outliner tree with search and show/hide per element or type; hide, isolate and X-ray.
 - **Measure and read:** point-to-point measure, wall dimensions, the structural grid with its axis labels, storey levels, room labels with area and use.
 - **Walk:** first-person walk with W A S D.
-- **Review:** step through the elements the converter is unsure about, mark each Correct, Wrong or Not sure, and download the answers.
+- **2D plan:** the tab on the right edge opens the source plan with the selection outlined and zoomed to; click a room or door on the plan to select it in 3D. Tab opens it from the keyboard.
+- **Review (optional):** a drawer steps through the elements the converter is unsure about (J and K). Mark each Correct, Wrong or Not sure, add a comment, and save the notes as `.json` or `.txt`.
+- **Languages:** English, French and German, remembered across pages.
 
 Press **?** in the viewer for the full key list. The toolbar does the same with the mouse.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/select.jpg" alt="A selected door with its width, height and wall thickness drawn in the model and its properties in the sidebar"><br><sub><b>Select.</b> Dimensions in the model, properties and the source in the drawing on the right.</sub></td>
+<td width="50%"><img src="docs/img/plan.jpg" alt="The 2D plan pop-up with the selected kitchen outlined"><br><sub><b>2D plan.</b> The selection is outlined on the source plan; clicking the plan selects in 3D.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/section.jpg" alt="The section box around the model with round handles on each face"><br><sub><b>Section box.</b> Drag the handles to cut the model; cut faces are filled.</sub></td>
+<td><img src="docs/img/review.jpg" alt="The review drawer asking whether six doors with an assumed height are right, with the model in confidence colours"><br><sub><b>Review, optional.</b> Similar points are asked once; notes are saved as a file.</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/img/french.jpg" alt="The viewer in French with a window selected"><br><sub><b>Français, Deutsch, English.</b> The whole interface switches language; the choice carries over to the review page and the home page.</sub></td>
+</tr>
+</table>
 
 ## Commands
 
@@ -242,8 +269,9 @@ dxf2ifc/
 │   ├── cli.py            command line and local web server
 │   └── config.py         every threshold, with its reason
 ├── tests/                171 tests on synthetic drawings
+├── Dockerfile            the converter and its page in one container
 └── docs/
-    └── BACKEND.md        storage options for an office-wide deployment
+    └── BACKEND.md        deployment plan: Azure or Databricks, phases, cost, data storage
 ```
 
 Run the tests with:
@@ -254,7 +282,7 @@ Run the tests with:
 
 The tests generate their own drawings (`tests/fixtures.py`), so no real plan is needed.
 
-**Going further.** [`docs/BACKEND.md`](docs/BACKEND.md) compares storage options for running dxf2ifc across a whole office: object storage for DXF and IFC files, PostgreSQL with PostGIS for elements and review results, keyed by stable IFC IDs.
+**Going further.** [`docs/BACKEND.md`](docs/BACKEND.md) is the plan for running dxf2ifc for a whole office: the container on Azure Container Apps (or Databricks), a queue and workers for batch archives, Blob Storage for DXF and IFC files, PostgreSQL with PostGIS for elements and review notes keyed by stable IFC IDs, the rollout phases and the cost per plan.
 
 ## Team and licence
 

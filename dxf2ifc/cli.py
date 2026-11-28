@@ -117,7 +117,7 @@ def run_card(run_dir) -> dict | None:
             "failed": [f"{c['id']} {c['name'].lower()}: {c['value']}" for c in checks if c["passed"] is False]}
 
 
-def make_server(root, port=8000) -> ThreadingHTTPServer:
+def make_server(root, port=8000, host="127.0.0.1") -> ThreadingHTTPServer:
     """A local page to try the tool: upload a DXF, get the review page and the IFC. Bound to this machine only."""
     root = Path(root)
     lock = threading.Lock()
@@ -177,7 +177,7 @@ def make_server(root, port=8000) -> ThreadingHTTPServer:
         def log_message(self, *args):  # keep the console quiet; file names are not for logs
             pass
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return ThreadingHTTPServer((host, port), Handler)
 
 
 def feedback_summary(paths) -> str:
@@ -262,6 +262,7 @@ def main(argv=None) -> int:
     p = sub.add_parser("serve", help="local page to try the tool in a browser")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--out", default="out/web")
+    p.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside a container; keep the default on a laptop")
 
     p = sub.add_parser("share", help="website for testers: converted plans plus feedback, no upload")
     p.add_argument("folder", help="folder with one subfolder per converted plan")
@@ -329,7 +330,7 @@ def _dispatch(args) -> int:
             from .share import serve
             server = serve(args.folder, args.port, args.password)
         else:
-            server = make_server(args.out, args.port)
+            server = make_server(args.out, args.port, args.host)
         print(f"Open http://127.0.0.1:{args.port} in a browser. Press Ctrl+C to stop.")
         try:
             server.serve_forever()

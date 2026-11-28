@@ -1,10 +1,69 @@
-# Storing the data: backend options (theory, not built)
+# Backend and deployment plan
 
-The engineers asked how the data would be stored once dxf2ifc runs for a whole office, not one laptop.
-Nothing here is integrated. Today every run writes files to one folder (`plan.dxf`, `plan.json`,
-`model.ifc`, `review.json`, `feedback.jsonl`); this page is what would replace that folder.
+Today dxf2ifc runs on one computer: `python -m dxf2ifc serve` gives a local page, and every conversion is a
+folder of files. This page is the plan for running it for a whole office: what is ready now, how it maps to
+Azure (or Databricks), what it costs, and how the data is stored.
 
-## What has to be stored
+## Ready now
+
+- **One container.** The [Dockerfile](../Dockerfile) packs the converter and its web page:
+  `docker run -p 8000:8000 -v dxf2ifc-out:/data dxf2ifc`. The same image runs batch jobs:
+  `docker run -v "$PWD:/work" dxf2ifc run /work/plan.dxf --out /work/out`.
+- **Stateless work.** One DXF in, one folder out (`plan.json`, `model.ifc`, `model_ifc2x3.ifc`,
+  `viewer.html`, `review.html`, `checks.json`). No GPU, no paid API, CPU only, about 2 s per plan.
+- **Stable ids.** IFC GlobalIds come from the source handles, so notes on an element survive a re-conversion.
+- **Review notes as data.** The viewer and review page save notes as JSON keyed by GlobalId; the local
+  server already collects them in `feedback.jsonl`, and `python -m dxf2ifc feedback` sums them up.
+
+## Target architecture
+
+```
+ engineer's browser ──► web page + API (container app, scales to zero)
+                             │  POST /plans (DXF)          GET /plans/{id}/viewer, /ifc, /review
+                             ▼
+                     queue (one message per DXF) ──► converter workers (same image, 1 vCPU each)
+                             │                                │
+            Blob Storage: DXF in, IFC + viewer out ◄──────────┘
+                             │
+            PostgreSQL (+ PostGIS): plans, versions, elements, checks, review notes by GlobalId
+                             │
+            optional: Databricks / Power BI reads the tables for portfolio dashboards
+```
+
+| Piece | Azure service | Databricks alternative |
+|---|---|---|
+| Web page + API | Azure Container Apps (HTTP, scale to zero) | Databricks Apps |
+| Converter workers | Container Apps jobs, triggered by the queue | Job cluster running `dxf2ifc batch` |
+| Queue | Azure Storage Queue / Service Bus | Job triggers on new files (Auto Loader) |
+| Files (DXF, IFC, pages) | Blob Storage, EU region, versioned | Unity Catalog volume |
+| Elements, checks, notes | Azure Database for PostgreSQL (Flexible) | Delta tables |
+| Sign-in | Entra ID (company accounts) | Workspace identity |
+| Secrets (optional LLM key) | Key Vault | Databricks secrets |
+
+## Phases
+
+| Phase | What | Effort |
+|---|---|---|
+| 0. Done | Converter, viewer, review page, local server, Docker image, offline share pack | — |
+| 1. Pilot | Container on Azure Container Apps, Blob Storage for files, Entra sign-in; one team uploads plans | about 1 week |
+| 2. Data | PostgreSQL tables for plans, elements and review notes; notes keyed by GlobalId | about 2 weeks |
+| 3. Learning loop | "Wrong" notes on layer roles become saved mappings (`save-mapping`) and test cases | about 2 weeks |
+| 4. Scale | Queue + workers for batch archives; dashboards in Databricks or Power BI | as needed |
+
+## Cost per plan
+
+One conversion takes about 2 s of one CPU (median over the test plans).
+On a consumption-priced container platform (Azure Container Apps bills per vCPU-second and GiB-second,
+with a monthly free allowance) that is a fraction of a cent per plan: 10 000 plans is about 6 CPU-hours.
+Storage is the larger line: a plan with its IFC files and pages is 2–50 MB. The optional LLM step for
+unknown layer names is off by default and, when on, sends layer names only, never geometry.
+Check current prices on the Azure pricing pages before budgeting; the point is that compute is not the cost.
+
+## Storing the data
+
+The engineers asked how the data would be stored once dxf2ifc runs for a whole office.
+
+### What has to be stored
 
 | Data | Shape | Size per plan | Who reads it |
 |---|---|---|---|
@@ -18,7 +77,7 @@ Nothing here is integrated. Today every run writes files to one folder (`plan.dx
 The files are big and opaque; the elements and verdicts are small and want to be queried. That split drives
 everything below.
 
-## The options
+### The options
 
 **1. Files in object storage (S3-compatible).** DXF and IFC go into buckets, addressed by content hash, so
 the same upload is stored once and every version is kept. Self-hosted MinIO or Garage keeps the data in
@@ -61,7 +120,7 @@ layers: a model is a stack of layers, each adding or overriding attributes. That
 "converted from DXF" layer, then an "engineer corrections" layer on top), but it is alpha and not final.
 We would export to it once it is stable, not store in it now.
 
-## Recommendation
+### Recommendation
 
 Start with **object storage + PostgreSQL/PostGIS**; add Speckle when people outside the team need to see
 and comment on models; add a graph engine only if topology queries dominate.

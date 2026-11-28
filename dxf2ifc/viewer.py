@@ -53,6 +53,7 @@ def elements(ifc_path) -> list[dict]:
             "level": str(trust.get("ConfidenceLevel", "")).lower(), "confidence": trust.get("Confidence"),
             "status": trust.get("Status", ""), "rule": trust.get("Rule", ""),
             "source": f"{trust.get('SourceFile', '')} / {trust.get('SourceLayer', '')}".strip(" /"),
+            "file": trust.get("SourceFile") or "", "layer": trust.get("SourceLayer") or "", "handles": trust.get("SourceHandles") or "",
             "printed_area": trust.get("PrintedArea"), "material": _material(product), "props": _props(product),
             "v": [round(x, 3) for x in shape.geometry.verts], "f": list(shape.geometry.faces),
             "glass": _glass(shape.geometry) if not product.is_a("IfcSpace") else []})
@@ -138,13 +139,23 @@ def three_bundle() -> str:
             f"const {{OrbitControls}}=(()=>{{const {{{imports.group(1)}}}=THREE;\n{orbit}\nreturn {{OrbitControls}};}})();")
 
 
-def write_viewer(ifc_path, out_path, title=None, plan_png=None, notes=None, general=None) -> int:
+@cache
+def fonts_css() -> str:
+    """Domine (headings) and Sen (text), embedded so every page looks the same offline. SIL Open Font License."""
+    face = lambda family, weights: (f"@font-face{{font-family:'{family}';font-weight:{weights};font-display:swap;"
+                                    f"src:url(data:font/woff2;base64,{base64.b64encode((VENDOR / f'{family}.woff2').read_bytes()).decode('ascii')}) format('woff2')}}")
+    return face("Domine", "400 700") + face("Sen", "400 800")
+
+
+def write_viewer(ifc_path, out_path, title=None, plan_png=None, plan_bounds=None, notes=None, general=None) -> int:
     """Write the page next to the IFC. Returns the number of elements shown.
-    plan_png: the whole 2D plan, shown in a corner panel. notes: {GlobalId: what to check}. general: notes on the whole drawing."""
+    plan_png: the whole 2D plan, opened from a tab on the right; plan_bounds: its edges in model metres, so a selection
+    can be shown on it. notes: {GlobalId: what to check}. general: notes on the whole drawing."""
     items = elements(ifc_path)
     title = title or Path(ifc_path).stem
     colours = {name: "#%02x%02x%02x" % tuple(round(c * 255) for c in rgb) for name, rgb in config.CONFIDENCE_COLOURS.items()}
-    setup = {"title": title, "colours": colours, "notes": notes or {}, "general": general or [], **levels(ifc_path)}
+    setup = {"title": title, "colours": colours, "notes": notes or {}, "general": general or [], "planBounds": plan_bounds,
+             **levels(ifc_path)}
     plan = (f'<img id="planimg" alt="The 2D plan" src="data:image/png;base64,{base64.b64encode(plan_png).decode("ascii")}">'
             if plan_png else "")
     script_json = lambda value: json.dumps(value, separators=(",", ":")).replace("</", "<\\/")
@@ -152,6 +163,7 @@ def write_viewer(ifc_path, out_path, title=None, plan_png=None, notes=None, gene
             .replace("__PLAN__", plan)
             .replace("__SETUP__", script_json(setup))
             .replace("__DATA__", script_json(items))
+            .replace("__FONTS__", fonts_css())
             .replace("__THREE__", three_bundle()))
     Path(out_path).write_text(page, encoding="utf-8")
     return len(items)

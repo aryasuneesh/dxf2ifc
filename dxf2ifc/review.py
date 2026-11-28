@@ -69,8 +69,10 @@ def _extent(plan):
     return (min(xs), min(ys), max(xs), max(ys))
 
 
-def plan_image(plan, drawing=None, bbox=None, size=1500, highlight=None, _lines=None) -> bytes:
-    """PNG of the plan. bbox crops to one place (a margin is added); highlight outlines one element."""
+def plan_image(plan, drawing=None, bbox=None, size=1500, highlight=None, _lines=None, bounds=None, neutral=False) -> bytes:
+    """PNG of the plan. bbox crops to one place (a margin is added); highlight outlines one element.
+    neutral: drawing colours (dark walls, light rooms) instead of confidence colours.
+    bounds: a list that receives [xmin, ymin, xmax, ymax] of the picture in plan metres (the 3D view maps elements onto it)."""
     x1, y1, x2, y2 = bbox or _extent(plan)
     pad = config.REVIEW_CROP_MARGIN if bbox else config.REVIEW_PLAN_MARGIN
     x1, y1, x2, y2 = x1 - pad, y1 - pad, x2 + pad, y2 + pad
@@ -92,7 +94,7 @@ def plan_image(plan, drawing=None, bbox=None, size=1500, highlight=None, _lines=
         xs, ys = zip(*room["polygon"])
         if not seen(xs, ys):
             continue
-        ax.fill(xs, ys, color=HEX[level(room["confidence"])], alpha=0.25, linewidth=0)
+        ax.fill(xs, ys, color="#cfe3f3" if neutral else HEX[level(room["confidence"])], alpha=0.5 if neutral else 0.25, linewidth=0)
         if not room["name"].startswith("Unnamed") or bbox:
             ax.text(sum(xs) / len(xs), sum(ys) / len(ys), f"{room['name'][:28]}\n{room['area_m2']:.1f} m2",
                     fontsize=small, ha="center", va="center", clip_on=True)
@@ -101,7 +103,7 @@ def plan_image(plan, drawing=None, bbox=None, size=1500, highlight=None, _lines=
         xs, ys = zip(*_strip(wall["axis"], max(wall["thickness_m"], 0.08)))
         if not seen(xs, ys):
             continue
-        ax.fill(xs, ys, color=HEX[level(wall["confidence"])], linewidth=0)
+        ax.fill(xs, ys, color="#33414f" if neutral else HEX[level(wall["confidence"])], linewidth=0)
     for opening in plan["openings"]:
         wall = walls[opening["wall_id"]]
         (ax1, ay1), (ax2, ay2) = wall["axis"]
@@ -121,11 +123,14 @@ def plan_image(plan, drawing=None, bbox=None, size=1500, highlight=None, _lines=
 
     ax.set_xlim(x1, x2)
     ax.set_ylim(y1, y2)
-    ax.set_aspect("equal")
+    ax.set_aspect("equal", adjustable="datalim")  # the axes fill the picture, so its edges are exactly the limits
     ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)
     buffer = io.BytesIO()
     fig.savefig(buffer, format="png", dpi=100, facecolor="white")
+    if bounds is not None:
+        (bx1, bx2), (by1, by2) = ax.get_xlim(), ax.get_ylim()
+        bounds[:] = [round(bx1, 3), round(by1, 3), round(bx2, 3), round(by2, 3)]
     plt.close(fig)
     return buffer.getvalue()
 

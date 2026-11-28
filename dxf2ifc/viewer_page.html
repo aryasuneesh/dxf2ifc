@@ -1,176 +1,440 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__ 3D</title>
 <style>
-:root{color-scheme:light}
-html,body{margin:0;height:100%;font:15px/1.5 Segoe UI,Arial,sans-serif;background:#f4f5f7;color:#1c1c1c}
-#view{position:fixed;inset:0} #view canvas{display:block}
-#help{left:50%;top:50%;transform:translate(-50%,-50%);width:480px;max-width:calc(100vw - 24px);z-index:5}
-#help td{padding:1px 10px 1px 0;vertical-align:top} #help td:first-child{white-space:nowrap;font-weight:600}
-#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1c1c1c;color:#fff;padding:6px 14px;border-radius:6px;z-index:6}
-.panel{position:fixed;background:#fff;border:1px solid #c9ccd1;border-radius:8px;padding:10px 14px;box-shadow:0 2px 10px #0002;box-sizing:border-box}
-#tools{top:12px;left:12px;width:290px;max-height:calc(55vh - 18px);overflow:auto}
-#mine{bottom:12px;left:12px;width:290px;max-height:calc(45vh - 18px);overflow:auto}
-#tools{max-height:calc(100vh - 110px)}
-#planbox{top:12px;right:12px;width:380px;max-height:calc(48vh - 18px);overflow:auto}
-#planbox.big{width:min(900px,calc(100vw - 330px));max-height:calc(100vh - 24px)}
-#planbox img{width:100%;display:block;border:1px solid #ddd;margin-top:6px;cursor:zoom-in}
-#planbox.big img{cursor:zoom-out}
-#info{bottom:12px;right:12px;width:380px;max-height:calc(52vh - 18px);overflow:auto;padding-top:0}
-#info .nav{position:sticky;top:0;background:#fff;padding:10px 0 8px;margin:0 0 6px;border-bottom:1px solid #e3e3e3;z-index:1}
-h1{font-size:16px;margin:0 0 4px;word-break:break-word} h2{font-size:14px;margin:12px 0 4px;color:#333}
-summary{cursor:pointer;font-weight:600;font-size:14px} details>summary{margin:2px 0}
-label{display:block;cursor:pointer;padding:2px 0}
-.sw{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:7px;vertical-align:-2px;border:1px solid #0003}
-.badge{display:inline-block;background:#b3261e;color:#fff;border-radius:3px;padding:1px 6px;font-size:12px;font-weight:600}
-.row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
-button,select{font:inherit;padding:4px 10px;border:1px solid #8a8f98;border-radius:5px;background:#fff;color:#1c1c1c;cursor:pointer}
-button:hover{background:#eef2f8} button.primary{background:#1d5fbf;color:#fff;border-color:#1d5fbf}
-.verdict button[aria-pressed=true][data-v=ok]{background:#1b7a33;color:#fff;border-color:#1b7a33}
-.verdict button[aria-pressed=true][data-v=wrong]{background:#c62828;color:#fff;border-color:#c62828}
-.verdict button[aria-pressed=true][data-v=unsure]{background:#5f6368;color:#fff;border-color:#5f6368}
-textarea,input[type=text],input[type=number]{font:inherit;width:100%;box-sizing:border-box}
-:focus-visible{outline:3px solid #1d5fbf;outline-offset:2px}
-table{border-collapse:collapse;width:100%} td{padding:3px 4px;border-bottom:1px solid #e3e3e3;vertical-align:top}
-td:first-child{color:#555;white-space:nowrap;padding-right:10px} code{font-size:13px;word-break:break-all}
-.why{background:#fff3cd;border-left:4px solid #e0a800;padding:6px 10px;margin:6px 0}
-.hint{color:#555;font-size:13px} #status{font-size:13px;margin:6px 0;padding:6px 8px;border-radius:5px;background:#f1f3f6}
-#status.ok{background:#e6f4ea} #status.warn{background:#fff3cd}
-#toolbar{bottom:12px;left:314px;right:404px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;padding:6px 8px}
-#toolbar button{padding:3px 9px;font-size:13px} #toolbar button[aria-pressed=true]{background:#1d5fbf;color:#fff;border-color:#1d5fbf}
-#toolbar .sep{width:1px;background:#d0d3d8;margin:2px 3px}
-#gizmo{position:fixed;top:12px;right:404px;width:90px;height:90px;user-select:none;overflow:visible}
-#gizmo .bg{fill:#ffffff99;stroke:#c9ccd1} #gizmo g{cursor:pointer} #gizmo text{font:700 11px Segoe UI,Arial,sans-serif;pointer-events:none}
-#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+__FONTS__
+:root{color-scheme:light;--blue:#0171b9;--blue-d:#015a93;--navy:#0b2a44;--tint:#e8f2fa;--tint2:#f5f9fc;--ink:#13202d;--soft:#5a6b7b;
+  --line:#dce5ee;--ok:#1e7b45;--bad:#c0392b;--warn:#b7791f;--sidew:340px;--ease:cubic-bezier(.22,.8,.24,1);
+  --shadow:0 6px 24px rgba(11,42,68,.12),0 1px 3px rgba(11,42,68,.08)}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.45 Sen,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:#eef3f8}
+h1,h2,h3,.serif{font-family:Domine,Georgia,serif}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#view{position:fixed;inset:48px 0 28px 0} #view canvas{display:block;width:100%!important;height:100%!important}
+body.noside{--sidew:0px}
+
+/* top bar */
+#top{position:fixed;top:0;left:0;right:0;height:48px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 12px;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;min-width:0} .brand svg{flex:none}
+.brand b{font-family:Domine,Georgia,serif;font-size:16px;color:var(--navy)} .brand .file{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:#fdecea;color:var(--bad);white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.grow{flex:1}
+.seg{display:inline-flex;background:var(--tint2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:7px;cursor:pointer;color:var(--soft);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(11,42,68,.15);font-weight:700}
+.tbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.tbtn:hover{border-color:var(--blue);color:var(--blue)} .tbtn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#lang{border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff;cursor:pointer}
+
+/* left tool shelf, like Blender's toolbar */
+#shelf{position:fixed;left:12px;top:62px;display:flex;flex-direction:column;gap:4px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:var(--shadow);z-index:10}
+.ibtn{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:9px;background:none;cursor:pointer;color:#33475b;position:relative;transition:background .2s,color .2s,transform .15s}
+.ibtn:hover{background:var(--tint);color:var(--blue)} .ibtn:active{transform:scale(.94)}
+.ibtn[aria-pressed=true]{background:var(--blue);color:#fff}
+.ibtn .k{position:absolute;right:2px;bottom:1px;font-size:9px;opacity:.55}
+.sep{height:1px;background:var(--line);margin:3px 4px} .vsep{width:1px;align-self:stretch;background:var(--line);margin:4px 2px}
+/* hover hints for icon buttons */
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:var(--navy);color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:30;animation:fade .15s}
+#vhead [data-tip]:hover::after,#nav [data-tip]:hover::after{left:50%;top:calc(100% + 8px);transform:translateX(-50%)}
+#nav [data-tip]:hover::after{left:auto;right:calc(100% + 10px);top:50%;transform:translateY(-50%)}
+@keyframes fade{from{opacity:0}}
+
+/* viewport header: views, visibility, overlays */
+#vhead{position:fixed;top:60px;left:72px;right:calc(var(--sidew) + 130px);display:flex;justify-content:center;pointer-events:none;z-index:9;transition:right .35s var(--ease)}
+#vhead .bar{pointer-events:auto;display:flex;flex-wrap:wrap;gap:2px;align-items:center;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:var(--shadow)}
+#vhead button{border:0;background:none;padding:5px 9px;border-radius:8px;cursor:pointer;font-size:13px;color:#33475b;transition:background .2s,color .2s}
+#vhead button:hover{background:var(--tint);color:var(--blue)} #vhead button[aria-pressed=true]{background:var(--tint);color:var(--blue);font-weight:700}
+#vhead .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#8a9aaa;padding:0 4px 0 8px}
+
+/* navigation gizmo and Blender's drag buttons */
+#gizmo{position:fixed;top:60px;right:calc(var(--sidew) + 16px);width:96px;height:96px;user-select:none;overflow:visible;z-index:9;transition:right .35s var(--ease)}
+#gizmo .bg{fill:rgba(255,255,255,.75);stroke:var(--line)} #gizmo g{cursor:pointer} #gizmo text{font:700 11px Sen,sans-serif;pointer-events:none}
+#gizmo g:hover circle{filter:brightness(1.15)}
+#nav{position:fixed;top:166px;right:calc(var(--sidew) + 44px);display:flex;flex-direction:column;gap:6px;z-index:9;transition:right .35s var(--ease)}
+#nav .ibtn{background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:50%;width:36px;height:36px;box-shadow:0 1px 4px rgba(11,42,68,.1);touch-action:none}
+#nav .ibtn.drag{cursor:grab} #nav .ibtn.drag:active{cursor:grabbing}
+
+/* right sidebar: outliner and properties */
+#side{position:fixed;top:48px;right:0;bottom:28px;width:340px;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:12;transition:transform .35s var(--ease)}
+body.noside #side{transform:translateX(100%)}
+.pane{display:flex;flex-direction:column;min-height:0} #outpane{flex:0 1 42%} #proppane{flex:1 1 58%;border-top:1px solid var(--line)}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 14px 7px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#6b7d8e}
+.phead .grow{flex:1}
+.pbody{overflow:auto;padding:0 14px 12px;min-height:0;flex:1}
+#find{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--tint2);margin-bottom:6px}
+#find:focus{background:#fff;border-color:var(--blue);outline:none}
+#outliner details{margin:0} #outliner summary{cursor:pointer;padding:2px 0;list-style:none;display:flex;align-items:center;gap:5px;border-radius:6px}
+#outliner summary::-webkit-details-marker{display:none}
+#outliner summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:5px solid #8a9aaa;margin-left:2px;transition:transform .2s}
+#outliner details[open]>summary::before{transform:rotate(90deg) translate(2px,2px)}
+#outliner summary:hover{background:var(--tint2)} #outliner .kind{margin-left:14px} #outliner>details>summary{font-weight:700}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.15);flex:none}
+.n{color:#8a9aaa;font-size:12px}
+.it{display:flex;align-items:center;gap:3px;margin-left:28px} #found .it{margin-left:0}
+.it button{border:0;background:none;padding:2px 6px;text-align:left;font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px;cursor:pointer}
+.it button:hover{background:var(--tint2)} .it.on button{background:var(--tint);color:var(--blue);font-weight:700}
+input[type=checkbox]{accent-color:var(--blue);margin:0 2px}
+.props h3{font-size:17px;margin:2px 0 2px;color:var(--navy);word-break:break-word} .props .sub{color:var(--soft);font-size:12.5px;margin-bottom:8px}
+table{border-collapse:collapse;width:100%} td{padding:4px 4px;border-bottom:1px solid #edf2f6;vertical-align:top;font-size:13px}
+td:first-child{color:var(--soft);white-space:nowrap;padding-right:10px;width:1%} code{font-size:12px;word-break:break-all;background:var(--tint2);padding:1px 4px;border-radius:4px}
+.grp{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8a9aaa;margin:12px 0 2px}
+.lvl{display:inline-flex;align-items:center;gap:5px} .lvl i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.btn:hover{border-color:var(--blue);color:var(--blue)} .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff} .btn.primary:hover{background:var(--blue-d);color:#fff}
+.hint{color:var(--soft);font-size:12.5px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.stat div{background:var(--tint2);border-radius:8px;padding:7px 8px} .stat b{display:block;font-size:17px;color:var(--navy);font-family:Domine,Georgia,serif}
+.stat span{font-size:11.5px;color:var(--soft)}
+
+/* 2D plan: a tab on the right edge, the plan opens as a pop-up */
+#plantab{position:fixed;top:50%;right:var(--sidew);transform:translateY(-50%);writing-mode:vertical-rl;background:var(--blue);color:#fff;border:0;border-radius:10px 0 0 10px;padding:16px 8px;cursor:pointer;
+  font-weight:700;letter-spacing:.08em;font-size:12px;text-transform:uppercase;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);z-index:11;transition:right .35s var(--ease),padding .2s,background .2s}
+#plantab:hover{padding-right:12px;background:var(--blue-d)} #plantab svg{transform:rotate(90deg)}
+#planmodal{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(11,42,68,.35);backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .25s}
+#planmodal.open{opacity:1;pointer-events:auto}
+#plancard{width:min(1200px,92vw);height:min(860px,88vh);background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(11,42,68,.3);display:flex;flex-direction:column;overflow:hidden;transform:translateY(16px) scale(.98);transition:transform .35s var(--ease)}
+#planmodal.open #plancard{transform:none}
+#plancard header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#plancard header h2{font-size:17px;margin:0;color:var(--navy)}
+#stage{flex:1;position:relative;overflow:hidden;background:#fafcfe;cursor:grab;touch-action:none} #stage.drag{cursor:grabbing}
+#planinner{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#planinner.ease{transition:transform .5s var(--ease)}
+#planinner img{display:block;user-select:none;-webkit-user-drag:none}
+.mark{position:absolute;border:3px solid var(--blue);background:rgba(1,113,185,.32);border-radius:3px;animation:mk 1.1s ease-in-out infinite}
+@keyframes mk{50%{background:rgba(1,113,185,.08);border-color:rgba(1,113,185,.55)}}
+#plancard footer{padding:8px 16px;border-top:1px solid var(--line);color:var(--soft);font-size:12.5px}
+
+/* review: optional, slides in from the left */
+#review{position:fixed;left:72px;top:60px;bottom:40px;width:370px;max-width:calc(100vw - 90px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:13;
+  display:flex;flex-direction:column;transform:translateX(calc(-100% - 90px));opacity:0;transition:transform .4s var(--ease),opacity .3s}
+#review.open{transform:none;opacity:1}
+#review header{display:flex;align-items:center;gap:8px;padding:12px 14px 6px} #review header h2{margin:0;font-size:18px;color:var(--navy)}
+#review .body{overflow:auto;padding:0 14px 14px;flex:1}
+#review .nav{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:1px solid var(--line);z-index:1;display:flex;gap:6px;align-items:center}
+#review select,#review input[type=text],#review textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--tint2)}
+#review .nav select{width:auto;flex:1}
+.why{background:#fff8e6;border-left:3px solid var(--warn);padding:7px 10px;margin:8px 0;border-radius:0 8px 8px 0;font-size:13px}
+.verdict{display:flex;gap:6px;margin:8px 0}
+.verdict button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 4px;cursor:pointer;transition:all .2s}
+.verdict button:hover{border-color:var(--blue)}
+.verdict button[aria-pressed=true][data-v=ok]{background:var(--ok);border-color:var(--ok);color:#fff}
+.verdict button[aria-pressed=true][data-v=wrong]{background:var(--bad);border-color:var(--bad);color:#fff}
+.verdict button[aria-pressed=true][data-v=unsure]{background:#5f6b78;border-color:#5f6b78;color:#fff}
+#rstatus{font-size:12.5px;margin:8px 0;padding:7px 10px;border-radius:8px;background:var(--tint2);color:var(--soft)}
+#review label{display:block;margin:6px 0;font-size:13px;color:var(--soft)}
+#review details summary{cursor:pointer;font-weight:700;margin-top:10px}
+
+/* legend, status bar, toast, help */
+#legend{position:fixed;left:72px;bottom:40px;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow);z-index:8;font-size:12.5px;max-width:260px;transition:opacity .3s}
+#legend b{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#8a9aaa;margin-bottom:3px}
+#legend div{display:flex;align-items:center;gap:7px;margin:2px 0}
+body.reviewing #legend{opacity:0;pointer-events:none}
+#status{position:fixed;left:0;right:0;bottom:0;height:28px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 12px;font-size:12px;color:var(--soft);z-index:20;white-space:nowrap;overflow:hidden}
+#status kbd,#help kbd{font:600 11px Sen,sans-serif;background:var(--tint2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;color:var(--ink)}
+#status .msg{color:var(--blue);font-weight:700;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:7px 16px;border-radius:99px;z-index:25;box-shadow:var(--shadow);font-size:13px;animation:rise .3s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,8px)}}
+#help{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:rgba(11,42,68,.3);backdrop-filter:blur(3px)}
+#help .card{background:#fff;border-radius:16px;padding:20px 24px;width:min(640px,94vw);max-height:86vh;overflow:auto;box-shadow:0 24px 60px rgba(11,42,68,.3);animation:rise2 .3s var(--ease)}
+@keyframes rise2{from{opacity:0;transform:translateY(10px)}}
+#help h2{margin:0 0 8px;color:var(--navy);font-size:20px} #help td{font-size:13px} #help td:first-child{color:var(--ink);font-weight:600}
+
+/* labels over the model and the hover card */
+#labels{position:fixed;inset:48px 0 28px 0;pointer-events:none;overflow:hidden;z-index:2}
 .tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;line-height:1.25}
-.tag.room{background:#ffffffe8;border:1px solid #c9ccd1;border-radius:5px;padding:2px 7px;text-align:center;box-shadow:0 1px 3px #0002}
-.tag.room b,.tag.room span,.tag.room i{display:block} .tag.room span{color:#333} .tag.room i{color:#5b6270;font-size:11px}
-.tag.grid{width:24px;height:24px;box-sizing:border-box;border-radius:50%;background:#fff;border:2px solid #5c6b80;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px}
-.tag.level{background:#2b2f36;color:#fff;border-radius:4px;padding:2px 8px}
-.tag.dim{background:#1d5fbf;color:#fff;border-radius:3px;padding:0 5px;font-size:11.5px}
-.tag[hidden]{display:none}
-#tip{position:fixed;left:0;top:0;pointer-events:none;background:#1c1c1c;color:#fff;font-size:12.5px;padding:5px 9px;border-radius:5px;max-width:300px;z-index:7}
-#outwrap{max-height:36vh;overflow:auto;border:1px solid #e3e3e3;border-radius:5px;padding:2px 4px;margin-top:4px}
-#outliner .kind{margin-left:14px} #outliner summary{font-weight:400} #outliner>details>summary{font-weight:600}
-.it{display:flex;align-items:center;gap:2px;margin-left:22px} #found .it{margin-left:0}
-.it button{border:0;background:none;padding:1px 4px;text-align:left;font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.it.on button{background:#ffe9a8}
-@media (max-width:1100px){#toolbar{left:12px;right:12px;bottom:auto;top:12px} #gizmo{top:auto;bottom:80px;right:12px}}
-@media (max-width:900px){#tools,#mine{width:240px} #planbox,#info{width:300px}}
+.tag.room{background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:8px;padding:3px 9px;text-align:center;box-shadow:0 2px 6px rgba(11,42,68,.12)}
+.tag.room b,.tag.room span,.tag.room i{display:block} .tag.room b{color:var(--navy)} .tag.room span{color:var(--blue);font-weight:700} .tag.room i{color:var(--soft);font-size:11px}
+.tag.grid{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--blue);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
+.tag.level{background:var(--navy);color:#fff;border-radius:6px;padding:2px 8px}
+.tag.dim{background:var(--blue);color:#fff;border-radius:5px;padding:1px 6px;font-size:11.5px;font-weight:700}
+#tip{position:fixed;left:0;top:0;pointer-events:none;background:#fff;color:var(--ink);font-size:12.5px;padding:9px 12px;border-radius:10px;max-width:320px;z-index:30;
+  box-shadow:0 10px 30px rgba(11,42,68,.18);border-left:3px solid var(--blue)}
+#tip b{font-family:Domine,Georgia,serif;font-size:14px;color:var(--navy)} #tip .sub{color:var(--soft);margin-bottom:4px}
+#tip td{font-size:12px;padding:1px 4px;border:0} #tip td:first-child{padding-left:0}
+
+@media (max-width:1000px){#vhead{right:130px;left:64px} #review{left:64px}}
+@media (max-width:760px){.brand .file,.chip,#cmode .lbl{display:none} #vhead{top:auto;bottom:40px;left:60px;right:12px} #legend{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head><body>
-<div id="view" role="img" aria-label="3D model of __TITLE__. Use the buttons in the panels to move the view and step through elements."></div>
-<div class="panel" id="help" hidden><b>Keys (as in Blender)</b> <span class="hint">press ? to close</span><table>
-<tr><td>Left or middle drag</td><td>turn</td></tr><tr><td>Shift + drag, right drag</td><td>pan</td></tr>
-<tr><td>Wheel, + and -</td><td>zoom</td></tr>
-<tr><td>Click / Shift + click</td><td>select / add to the selection (totals of lengths, areas, volumes)</td></tr>
-<tr><td>Alt + A</td><td>clear the selection</td></tr>
-<tr><td>1 / 3 / 7 (numpad or top row)</td><td>front / right / top view; Alt for back / left / bottom</td></tr>
-<tr><td>5 / 9</td><td>perspective or orthographic / view from the other side</td></tr>
-<tr><td>4 / 6 / 8 / 2</td><td>turn by 15 degrees</td></tr>
-<tr><td>Home, 0 or R / F</td><td>whole model / frame the selection</td></tr>
-<tr><td>H / Shift + H / Alt + H</td><td>hide selection / hide all others / show all again</td></tr>
-<tr><td>Alt + Z</td><td>X-ray: see through everything</td></tr>
-<tr><td>Shift + B</td><td>section box: drag its round handles to cut from any side</td></tr>
-<tr><td>Alt + B</td><td>cut at 1.2 m, like the 2D plan; Page Up / Page Down move the cut</td></tr>
-<tr><td>Shift + ` (or ~)</td><td>walk: W A S D or arrows, drag to look, Q / E down / up, Shift to run, Esc to stop</td></tr>
-<tr><td>M</td><td>measure: click two points</td></tr>
-<tr><td>L / D / G</td><td>room labels / dimensions of all walls / grid and levels</td></tr>
-<tr><td>Esc</td><td>stop measuring or walking, close this list</td></tr>
-<tr><td>N / P</td><td>next / previous question</td></tr></table>
-<p class="hint">Axis circles at the top right: click X, Y or Z to look from that side.</p></div>
-<div id="labels" aria-hidden="true"></div><div id="tip" hidden></div>
-<svg id="gizmo" viewBox="0 0 90 90" aria-label="Axis views"></svg>
-<div id="toolbar" class="panel" role="toolbar" aria-label="Viewer tools">
-<button data-act="measure" title="Measure between two points (M)">Measure</button>
-<button data-act="section" title="Section box, drag the handles (Shift + B)">Section</button>
-<button data-act="plancut" title="Cut at 1.2 m like the plan (Alt + B)">Plan cut</button>
-<button data-act="walk" title="Walk through at eye height (Shift + `)">Walk</button><span class="sep"></span>
-<button data-act="top" title="Top view (7)">Top</button><button data-act="front" title="Front view (1)">Front</button>
-<button data-act="right" title="Right view (3)">Right</button><button data-act="iso" title="3D view">3D</button>
-<button data-act="ortho" title="Orthographic (5)">Ortho</button><span class="sep"></span>
-<button data-act="fit" title="Whole model (Home)">Fit</button><button data-act="frame" title="Frame the selection (F)">Frame</button><span class="sep"></span>
-<button data-act="hide" title="Hide the selection (H)">Hide</button><button data-act="isolate" title="Show only the selection (Shift + H)">Isolate</button>
-<button data-act="showall" title="Show everything (Alt + H)">Show all</button><button data-act="xray" title="See through (Alt + Z)">X-ray</button><span class="sep"></span>
-<button data-act="rooms" title="Room names, areas and uses (L)">Rooms</button><button data-act="dims" title="Wall lengths (D)">Dims</button>
-<button data-act="grid" title="Structural grid and levels (G)">Grid</button><button data-act="help" title="All keys (?)">?</button></div>
-<div id="toast" hidden></div>
+<div id="view" role="img" aria-label="3D model of __TITLE__"></div>
+<div id="labels" aria-hidden="true"></div>
 
+<header id="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0171b9"/><path d="M6 18 L6 10 L13 6 L20 10 L20 18 L13 22 Z M6 10 L13 14 L20 10 M13 14 L13 22" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <b>dxf2ifc</b><span class="file" title="__TITLE__">__TITLE__</span></div>
+  <span class="chip" data-i18n="verify">To be verified</span>
+  <span class="grow"></span>
+  <div class="seg" id="cmode" role="group" aria-label="Colours"><button data-colour="model" aria-pressed="true" data-i18n="cModel">Model</button><button data-colour="confidence" aria-pressed="false" data-i18n="cConf">Confidence</button></div>
+  <button class="tbtn" id="reviewbtn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span data-i18n="review">Review</span></button>
+  <select id="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="de">DE</option></select>
+  <button class="tbtn" data-act="help" aria-label="Help" data-i18n-title="tHelp">?</button>
+</header>
 
-<div id="tools" class="panel" role="region" aria-label="View controls">
-<h1>__TITLE__</h1><span class="badge">TO BE VERIFIED</span>
-<h2>View</h2>
-<div class="row"><button id="fit" title="Show the whole model (key R)">Whole model</button>
-<button id="zin" title="Zoom in (key +)">Zoom in</button><button id="zout" title="Zoom out (key -)">Zoom out</button></div>
-<h2>Colours</h2>
-<div class="row"><select id="colourby" aria-label="Colour the model by">
-<option value="confidence">by how sure the program is</option><option value="type">by element type</option></select></div>
+<nav id="shelf" aria-label="Tools">
+  <button class="ibtn" data-act="select" data-icon="cursor" data-i18n-tip="tSelect"></button>
+  <button class="ibtn" data-act="measure" data-icon="ruler" data-key="M" data-i18n-tip="tMeasure"></button>
+  <div class="sep"></div>
+  <button class="ibtn" data-act="section" data-icon="box" data-key="⇧B" data-i18n-tip="tSection"></button>
+  <button class="ibtn" data-act="plancut" data-icon="cut" data-key="⌥B" data-i18n-tip="tPlanCut"></button>
+  <button class="ibtn" data-act="xray" data-icon="eye" data-key="⌥Z" data-i18n-tip="tXray"></button>
+  <div class="sep"></div>
+  <button class="ibtn" data-act="walk" data-icon="walk" data-key="⇧`" data-i18n-tip="tWalk"></button>
+</nav>
+
+<div id="vhead"><div class="bar" role="toolbar" aria-label="View">
+  <span class="lbl" data-i18n="lView">View</span>
+  <button data-act="top" data-i18n="top" data-i18n-tip="tTop">Top</button><button data-act="front" data-i18n="front" data-i18n-tip="tFront">Front</button>
+  <button data-act="right" data-i18n="right" data-i18n-tip="tRight">Right</button><button data-act="iso" data-i18n="iso">3D</button>
+  <span class="vsep"></span>
+  <button data-act="hide" data-i18n="hide" data-i18n-tip="tHide">Hide</button><button data-act="isolate" data-i18n="isolate" data-i18n-tip="tIsolate">Isolate</button>
+  <button data-act="showall" data-i18n="showall" data-i18n-tip="tShowAll">Show all</button>
+  <span class="vsep"></span><span class="lbl" data-i18n="lShow">Show</span>
+  <button data-act="rooms" data-i18n="rooms" data-i18n-tip="tRooms">Rooms</button><button data-act="dims" data-i18n="dims" data-i18n-tip="tDims">Dimensions</button>
+  <button data-act="grid" data-i18n="grid" data-i18n-tip="tGrid">Grid</button><button data-act="sensors" data-i18n="sensors" data-i18n-tip="tSensors">Sensors</button>
+</div></div>
+
+<svg id="gizmo" viewBox="0 0 96 96" aria-label="Axis views"></svg>
+<div id="nav">
+  <button class="ibtn drag" data-drag="zoom" data-icon="zoom" data-i18n-tip="tDragZoom"></button>
+  <button class="ibtn drag" data-drag="pan" data-icon="hand" data-i18n-tip="tDragPan"></button>
+  <button class="ibtn" data-act="ortho" data-icon="grid" data-i18n-tip="tOrtho"></button>
+  <button class="ibtn" data-act="fit" data-icon="home" data-i18n-tip="tFit"></button>
+  <button class="ibtn" data-act="frame" data-icon="target" data-i18n-tip="tFrame"></button>
+  <button class="ibtn" data-act="side" data-icon="panel" data-i18n-tip="tSide"></button>
+</div>
+
+<aside id="side" aria-label="Outliner and properties">
+  <section class="pane" id="outpane"><div class="phead"><span data-i18n="outliner">Outliner</span><span class="grow"></span>
+    <button class="ibtn" style="width:24px;height:24px" data-act="side" data-icon="close" data-i18n-tip="tSide"></button></div>
+    <div class="pbody"><input type="search" id="find" data-i18n-ph="find" aria-label="Find">
+    <div id="outliner"></div><div id="found" hidden></div></div></section>
+  <section class="pane" id="proppane"><div class="phead"><span data-i18n="properties">Properties</span></div>
+    <div class="pbody props" id="props" aria-live="polite"></div></section>
+</aside>
+
+<button id="plantab" aria-haspopup="dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><span data-i18n="plan2d">2D plan</span></button>
+<div id="planmodal" role="dialog" aria-modal="true" aria-labelledby="plantitle">
+  <div id="plancard"><header><h2 id="plantitle" data-i18n="plan2d">2D plan</h2><span class="hint" id="planwhat"></span><span class="grow" style="flex:1"></span>
+    <button class="btn" id="planfit" data-i18n="whole">Whole plan</button><button class="btn" id="plansel" data-i18n="toSel">Zoom to selection</button>
+    <button class="btn primary" id="planclose" data-i18n="close">Close</button></header>
+    <div id="stage"><div id="planinner">__PLAN__<div id="marks"></div></div></div>
+    <footer data-i18n="planHelp">Scroll or pinch to zoom, drag to move. Click an element on the plan to select it in 3D.</footer></div>
+</div>
+
+<section id="review" aria-label="Review" aria-hidden="true">
+  <header><h2 data-i18n="review">Review</h2><span class="grow" style="flex:1"></span><button class="ibtn" style="width:28px;height:28px" id="reviewclose" data-icon="close" aria-label="Close"></button></header>
+  <div class="body">
+    <p class="hint" data-i18n="reviewIntro">Optional. Step through what the converter was unsure about, mark each item and keep your notes as a file.</p>
+    <div class="nav"><button class="btn" id="prev" data-i18n="prev">Previous</button><button class="btn primary" id="next" data-i18n="next">Next</button>
+      <select id="filter" aria-label="List"><option value="check" data-i18n="fCheck">Points to check</option><option value="low" data-i18n="fLow">Low confidence</option>
+      <option value="medium" data-i18n="fMed">Medium confidence</option><option value="all" data-i18n="fAll">All elements</option></select></div>
+    <div id="el" aria-live="polite"></div>
+    <details id="overall"><summary data-i18n="notes">Reviewer and general notes</summary>
+      <form id="form"><label><span data-i18n="name">Name or initials</span><input type="text" name="name" autocomplete="name"></label>
+      <label><span data-i18n="role">Role</span><select name="role"><option value="Structural engineer" data-i18n="rStruct">Structural engineer</option><option value="MEP engineer" data-i18n="rMep">MEP engineer</option>
+      <option value="Architect" data-i18n="rArch">Architect</option><option value="BIM modeller" data-i18n="rBim">BIM modeller</option><option value="Other" data-i18n="rOther">Other</option></select></label>
+      <label><span data-i18n="general">General notes on this model</span><textarea name="remarks" rows="4"></textarea></label></form></details>
+    <div id="rstatus" role="status"></div>
+    <div class="row"><button class="btn primary" id="savejson" data-i18n="saveJson">Save notes (.json)</button><button class="btn" id="savetxt" data-i18n="saveTxt">Save as text (.txt)</button></div>
+  </div>
+</section>
+
 <div id="legend"></div>
-<div class="hint" id="legendnote"></div>
-<h2>Outliner</h2>
-<input type="text" id="find" placeholder="Find an element by name" aria-label="Find an element by name">
-<div id="outwrap"><div id="outliner"></div><div id="found" hidden></div></div>
-<label><input type="checkbox" id="sensors"> simulated room sensors</label>
-<div class="hint">Drag to turn, scroll to zoom, right-drag to pan, click an element.
-Shift + click selects more. Keys as in Blender: press <b>?</b> for the list. The toolbar at the bottom does the same with the mouse.</div>
-</div>
+<div id="tip" hidden></div>
+<div id="toast" hidden></div>
+<footer id="status"><span id="mousehint"></span><span class="msg" id="msg"></span><span class="grow"></span><span id="counts"></span></footer>
 
-<div id="mine" class="panel" role="region" aria-label="Your feedback">
-<details id="overall"><summary>Overall questions (2 minutes, at the end)</summary>
-<form id="form">
-<label>Your name or initials (optional)<input type="text" name="name" autocomplete="name"></label>
-<label>Your role<select name="role"><option>Structural engineer</option><option>MEP engineer</option><option>Architect</option>
-<option>BIM modeller</option><option>Project manager</option><option>Facility manager</option><option>Student or other</option></select></label>
-<label>Compared with redrawing the plan by hand, how useful is this? (1 = not at all, 5 = very)<input type="number" name="useful" min="1" max="5"></label>
-<label>What would you not trust?<textarea name="distrust" rows="2"></textarea></label>
-<label>What should change first?<textarea name="change" rows="2"></textarea></label>
-<label>Any other remarks or comments<textarea name="remarks" rows="3"></textarea></label>
-</form>
-</details>
-</div>
-
-<details id="planbox" class="panel" open><summary>2D plan</summary>__PLAN__
-<div class="hint">Colours on the plan are the same confidence colours. Click the plan to make it larger.</div></details>
-
-<div id="info" class="panel" role="region" aria-label="Review elements">
-<div class="row nav"><button id="prev" title="key P">Previous</button><button id="next" class="primary" title="key N">Next</button>
-<select id="filter" aria-label="Which elements to go through"><option value="check">questions</option>
-<option value="low">low confidence</option><option value="medium">medium confidence</option><option value="all">all elements</option></select></div>
-<div id="el" aria-live="polite"><b>How to give feedback</b><ol style="margin:4px 0;padding-left:20px">
-<li>Press <b>Next</b> for the first question. Each question covers all similar elements; they blink in the model.</li>
-<li>Answer <b>Correct</b>, <b>Wrong</b> or <b>Not sure</b>. The next question follows by itself, unless you type a comment.</li>
-<li>Answers are saved as you go. After the last question, answer the <b>Overall questions</b> on the left.</li></ol></div>
-<div id="status" role="status"></div>
-<div class="row"><button id="choose" hidden>Choose feedback file</button><button id="download">Download feedback</button></div>
-</div>
+<div id="help" hidden><div class="card"><h2 data-i18n="keys">Keys and mouse (as in Blender)</h2><table id="keys"></table>
+  <p class="hint" style="margin:10px 0 4px"><b data-i18n="trackpad">Trackpad</b></p>
+  <div class="seg" id="padmode" role="group"><button data-pad="auto" data-i18n="padAuto">Auto</button><button data-pad="orbit" data-i18n="padOrbit">Two fingers orbit</button><button data-pad="zoom" data-i18n="padZoom">Two fingers zoom</button></div>
+  <p class="hint" data-i18n="padHelp">Blender style: two fingers orbit, Shift + two fingers pan, pinch zooms.</p>
+  <div class="row"><button class="btn primary" data-act="help" data-i18n="close">Close</button></div></div></div>
 
 <script>__THREE__</script>
 <script>
 const DATA = __DATA__, SETUP = __SETUP__, COLOURS = SETUP.colours, NOTES = SETUP.notes, $ = id => document.getElementById(id);
-const TYPE_COLOURS = {walls: "#cfc8bd", openings: "#8d6e63", rooms: "#9cc9f0", slabs: "#b9bcc2", stairs: "#a1887f", columns: "#78909c", railings: "#546e7a", beams: "#8d99ae", ceilings: "#f5f5f5", furniture: "#bcaaa4", fittings: "#eceff1", "fire safety": "#7e57c2", gaps: "#ff7043"};
-const WINDOW_COLOUR = "#5aa9e6", esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------------------------------------------------------------- language: English, French, German
+const L = {
+ en: {verify: "To be verified", cModel: "Model", cConf: "Confidence", review: "Review", tHelp: "Keys and help (?)", tSelect: "Select (click, Shift + click adds)",
+  tMeasure: "Measure two points (M)", tSection: "Section box, drag the handles (Shift + B)", tPlanCut: "Cut at 1.2 m like the plan (Alt + B)", tXray: "X-ray (Alt + Z)",
+  tWalk: "Walk through (Shift + `)", lView: "View", top: "Top", front: "Front", right: "Right", iso: "3D", tTop: "Top (7)", tFront: "Front (1)", tRight: "Right (3)",
+  hide: "Hide", isolate: "Isolate", showall: "Show all", tHide: "Hide the selection (H)", tIsolate: "Only the selection (Shift + H)", tShowAll: "Show everything (Alt + H)",
+  lShow: "Show", rooms: "Rooms", dims: "Dimensions", grid: "Grid", sensors: "Sensors", tRooms: "Room names, areas, uses (L)", tDims: "Dimensions of all walls (D)",
+  tGrid: "Structural grid and levels (G)", tSensors: "Simulated room sensors", tDragZoom: "Drag to zoom", tDragPan: "Drag to move", tOrtho: "Perspective / orthographic (5)",
+  tFit: "Whole model (Home)", tFrame: "Frame the selection (F)", outliner: "Outliner", tSide: "Show or hide the sidebar (N)", find: "Find by name", properties: "Properties",
+  plan2d: "2D plan", whole: "Whole plan", toSel: "Zoom to selection", close: "Close", planHelp: "Scroll or pinch to zoom, drag to move. Click an element on the plan to select it in 3D.",
+  reviewIntro: "Optional. Step through what the converter was unsure about, mark each item and keep your notes as a file.",
+  prev: "Previous", next: "Next", fCheck: "Points to check", fLow: "Low confidence", fMed: "Medium confidence", fAll: "All elements",
+  notes: "Reviewer and general notes", name: "Name or initials", role: "Role", rStruct: "Structural engineer", rMep: "MEP engineer", rArch: "Architect", rBim: "BIM modeller", rOther: "Other",
+  general: "General notes on this model", saveJson: "Save notes (.json)", saveTxt: "Save as text (.txt)", keys: "Keys and mouse (as in Blender)", trackpad: "Trackpad",
+  padAuto: "Auto", padOrbit: "Two fingers orbit", padZoom: "Two fingers zoom", padHelp: "Blender style: two fingers orbit, Shift + two fingers pan, pinch zooms.",
+  high: "probably right", medium: "worth a look", low: "check this", confNote: "Added by dxf2ifc: how sure the converter is about each element.",
+  windows: "windows", nothing: "Click an element to see its properties. Shift + click adds more.", model: "Model", storeys: "Storeys", elements: "Elements", toReview: "To review",
+  type: "Type", nameL: "Name", storey: "Storey", material: "Material", confidence: "Confidence", rule: "Rule", file: "Drawing", layer: "Layer", handles: "Entities",
+  printed: "Printed area", gid: "IFC GlobalId", gIdentity: "Identity", gSource: "From the drawing", gData: "Properties and quantities", gSensor: "Sensors (simulated)",
+  selected: "elements selected", totals: "Totals", frameB: "Frame", isolateB: "Isolate", hideB: "Hide", clearB: "Clear", copy: "Copy", copied: "Copied",
+  mouse: "<kbd>Click</kbd> select · <kbd>Drag</kbd> orbit · <kbd>Right drag</kbd> pan · <kbd>Wheel</kbd> zoom", mousePad: "<kbd>Click</kbd> select · <kbd>Two fingers</kbd> orbit · <kbd>⇧ two fingers</kbd> pan · <kbd>Pinch</kbd> zoom",
+  howTo: "Press <b>Next</b> for the first point. Similar elements are grouped: they blink in the model and one answer covers them.",
+  isRight: "Is this element right?", areRight: "Are these right? One answer covers all of them.", ok: "Correct", wrong: "Wrong", unsure: "Not sure", comment: "Comment (optional)",
+  whyCheck: "Why check", question: "Point", of: "of", answered: "answered", marked: "marked", savedB: "Kept in this browser", savedAt: "at",
+  notInModel: "Not in the model", notInWhy: "found on the drawing, but the converter could not place them:", acceptable: "Is it acceptable that these are left out, to be added by hand?",
+  accept: "Acceptable", notAccept: "Not acceptable", assumed: "Assumed storey values", assumedWhy: "these are not on the drawing, so the converter assumed them:", assumedQ: "Are these values acceptable?",
+  blinkHint: "They blink in the model. If one is different, click it and answer for that one alone.", alsoIn: "Point {n} already covers this one with others like it.",
+  allDone: "All points answered.", someOpen: "{a} of {b} points answered", stillOpen: "Still open: {list}.", saveEnd: "Save your notes with the buttons below.",
+  emptyList: "Nothing in this list.", fileSaved: "Saved as {f} (usually in Downloads).",
+  kMouse: "Left drag / middle drag", kMouseV: "orbit", kPan: "Shift + drag, right drag", kPanV: "pan", kZoom: "Wheel, pinch, + and -", kZoomV: "zoom (towards the cursor)",
+  kSel: "Click / Shift + click", kSelV: "select / add to the selection, with totals", kViews: "1 / 3 / 7", kViewsV: "front / right / top; with Alt: back / left / bottom",
+  k5: "5 / 9", k5V: "perspective or orthographic / view from the other side", k46: "4 / 6 / 8 / 2", k46V: "turn by 15 degrees", kHome: "Home or 0 / F", kHomeV: "whole model / frame the selection",
+  kH: "H / Shift + H / Alt + H", kHV: "hide / hide all others / show all", kAltA: "Alt + A", kAltAV: "clear the selection", kX: "Alt + Z", kXV: "X-ray",
+  kB: "Shift + B / Alt + B", kBV: "section box / cut at 1.2 m (Page Up / Down move it)", kWalk: "Shift + `", kWalkV: "walk: W A S D, drag to look, Q / E down / up, Esc stops",
+  kM: "M", kMV: "measure two points", kL: "L / D / G", kLV: "room labels / wall dimensions / grid and levels", kN: "N", kNV: "show or hide the sidebar",
+  kP: "Tab", kPV: "open or close the 2D plan", kJ: "J / K", kJV: "next / previous point (when Review is open)", kEsc: "Esc", kEscV: "stop measuring or walking, close",
+  mOn: "Measure: click the first point", m2: "Measure: click the second point", mOff: "Measure off", secOn: "Section box: drag the round handles", secOff: "Section off",
+  cutOn: "Cut at 1.20 m above the floor; Page Up / Page Down move it", cutAt: "Cut at {h} m", walkOn: "Walk: W A S D to move, drag to look, Esc stops", walkOff: "Walk off",
+  hidden: "Hidden; Alt + H shows all", only: "Only the selection; Alt + H shows all", shown: "Everything shown again", xOn: "X-ray on", xOff: "X-ray off",
+  persp: "Perspective", ortho: "Orthographic", back: "Back", left: "Left", bottom: "Bottom", temp: "Temperature", co2: "CO2", simulated: "simulated", noPlanSel: "Select an element in 3D first.",
+  door: "door", window: "window", slab: "slab", stair: "stair", wall: "wall", room: "room", gap: "gap", fire: "fire-safety symbol", column: "column", furniture: "furniture item", fitting: "fitting", appliance: "appliance"},
+ fr: {verify: "À vérifier", cModel: "Modèle", cConf: "Confiance", review: "Revue", tHelp: "Touches et aide (?)", tSelect: "Sélection (clic, Maj + clic ajoute)",
+  tMeasure: "Mesurer deux points (M)", tSection: "Boîte de coupe, tirer les poignées (Maj + B)", tPlanCut: "Coupe à 1,2 m comme le plan (Alt + B)", tXray: "Rayons X (Alt + Z)",
+  tWalk: "Visite à pied (Maj + `)", lView: "Vue", top: "Dessus", front: "Face", right: "Droite", iso: "3D", tTop: "Dessus (7)", tFront: "Face (1)", tRight: "Droite (3)",
+  hide: "Masquer", isolate: "Isoler", showall: "Tout afficher", tHide: "Masquer la sélection (H)", tIsolate: "Seulement la sélection (Maj + H)", tShowAll: "Tout afficher (Alt + H)",
+  lShow: "Afficher", rooms: "Pièces", dims: "Cotes", grid: "Trame", sensors: "Capteurs", tRooms: "Noms, surfaces et usages des pièces (L)", tDims: "Cotes de tous les murs (D)",
+  tGrid: "Trame structurelle et niveaux (G)", tSensors: "Capteurs de pièce simulés", tDragZoom: "Glisser pour zoomer", tDragPan: "Glisser pour déplacer", tOrtho: "Perspective / orthographique (5)",
+  tFit: "Modèle entier (Origine)", tFrame: "Cadrer la sélection (F)", outliner: "Arborescence", tSide: "Afficher ou masquer le panneau (N)", find: "Chercher par nom", properties: "Propriétés",
+  plan2d: "Plan 2D", whole: "Plan entier", toSel: "Zoomer sur la sélection", close: "Fermer", planHelp: "Molette ou pincement pour zoomer, glisser pour déplacer. Cliquez un élément du plan pour le sélectionner en 3D.",
+  reviewIntro: "Facultatif. Parcourez les points incertains, notez chacun et gardez vos remarques dans un fichier.",
+  prev: "Précédent", next: "Suivant", fCheck: "Points à vérifier", fLow: "Confiance faible", fMed: "Confiance moyenne", fAll: "Tous les éléments",
+  notes: "Relecteur et remarques générales", name: "Nom ou initiales", role: "Fonction", rStruct: "Ingénieur structure", rMep: "Ingénieur techniques", rArch: "Architecte", rBim: "Modeleur BIM", rOther: "Autre",
+  general: "Remarques générales sur ce modèle", saveJson: "Enregistrer (.json)", saveTxt: "Enregistrer en texte (.txt)", keys: "Touches et souris (comme Blender)", trackpad: "Pavé tactile",
+  padAuto: "Auto", padOrbit: "Deux doigts : orbite", padZoom: "Deux doigts : zoom", padHelp: "Comme Blender : deux doigts pour l'orbite, Maj + deux doigts pour déplacer, pincer pour zoomer.",
+  high: "probablement juste", medium: "à regarder", low: "à vérifier", confNote: "Ajouté par dxf2ifc : le degré de certitude du convertisseur pour chaque élément.",
+  windows: "fenêtres", nothing: "Cliquez un élément pour voir ses propriétés. Maj + clic en ajoute.", model: "Modèle", storeys: "Niveaux", elements: "Éléments", toReview: "À revoir",
+  type: "Type", nameL: "Nom", storey: "Niveau", material: "Matériau", confidence: "Confiance", rule: "Règle", file: "Dessin", layer: "Calque", handles: "Entités",
+  printed: "Surface indiquée", gid: "IFC GlobalId", gIdentity: "Identité", gSource: "Issu du dessin", gData: "Propriétés et quantités", gSensor: "Capteurs (simulés)",
+  selected: "éléments sélectionnés", totals: "Totaux", frameB: "Cadrer", isolateB: "Isoler", hideB: "Masquer", clearB: "Effacer", copy: "Copier", copied: "Copié",
+  mouse: "<kbd>Clic</kbd> sélection · <kbd>Glisser</kbd> orbite · <kbd>Clic droit</kbd> déplacer · <kbd>Molette</kbd> zoom", mousePad: "<kbd>Clic</kbd> sélection · <kbd>Deux doigts</kbd> orbite · <kbd>⇧ deux doigts</kbd> déplacer · <kbd>Pincer</kbd> zoom",
+  howTo: "Appuyez sur <b>Suivant</b> pour le premier point. Les éléments semblables sont groupés : ils clignotent et une réponse vaut pour tous.",
+  isRight: "Cet élément est-il juste ?", areRight: "Sont-ils justes ? Une réponse vaut pour tous.", ok: "Juste", wrong: "Faux", unsure: "Incertain", comment: "Commentaire (facultatif)",
+  whyCheck: "Pourquoi vérifier", question: "Point", of: "sur", answered: "répondus", marked: "notés", savedB: "Gardé dans ce navigateur", savedAt: "à",
+  notInModel: "Absent du modèle", notInWhy: "trouvés sur le dessin, mais non placés par le convertisseur :", acceptable: "Est-il acceptable de les ajouter à la main ?",
+  accept: "Acceptable", notAccept: "Pas acceptable", assumed: "Valeurs supposées du niveau", assumedWhy: "absentes du dessin, le convertisseur les a supposées :", assumedQ: "Ces valeurs sont-elles acceptables ?",
+  blinkHint: "Ils clignotent dans le modèle. Si l'un est différent, cliquez-le et répondez pour lui seul.", alsoIn: "Le point {n} couvre déjà celui-ci avec d'autres semblables.",
+  allDone: "Tous les points ont une réponse.", someOpen: "{a} points sur {b} répondus", stillOpen: "Encore ouverts : {list}.", saveEnd: "Enregistrez vos remarques avec les boutons ci-dessous.",
+  emptyList: "Rien dans cette liste.", fileSaved: "Enregistré sous {f} (en général dans Téléchargements).",
+  kMouse: "Glisser gauche / milieu", kMouseV: "orbite", kPan: "Maj + glisser, glisser droit", kPanV: "déplacer", kZoom: "Molette, pincer, + et -", kZoomV: "zoom (vers le curseur)",
+  kSel: "Clic / Maj + clic", kSelV: "sélectionner / ajouter, avec les totaux", kViews: "1 / 3 / 7", kViewsV: "face / droite / dessus ; avec Alt : arrière / gauche / dessous",
+  k5: "5 / 9", k5V: "perspective ou orthographique / vue opposée", k46: "4 / 6 / 8 / 2", k46V: "tourner de 15 degrés", kHome: "Origine ou 0 / F", kHomeV: "modèle entier / cadrer la sélection",
+  kH: "H / Maj + H / Alt + H", kHV: "masquer / masquer les autres / tout afficher", kAltA: "Alt + A", kAltAV: "vider la sélection", kX: "Alt + Z", kXV: "rayons X",
+  kB: "Maj + B / Alt + B", kBV: "boîte de coupe / coupe à 1,2 m (Page préc. / suiv. la déplacent)", kWalk: "Maj + `", kWalkV: "à pied : W A S D, glisser pour regarder, Q / E bas / haut, Échap arrête",
+  kM: "M", kMV: "mesurer deux points", kL: "L / D / G", kLV: "étiquettes / cotes des murs / trame et niveaux", kN: "N", kNV: "afficher ou masquer le panneau",
+  kP: "Tab", kPV: "ouvrir ou fermer le plan 2D", kJ: "J / K", kJV: "point suivant / précédent (Revue ouverte)", kEsc: "Échap", kEscV: "arrêter la mesure ou la visite, fermer",
+  mOn: "Mesure : cliquez le premier point", m2: "Mesure : cliquez le second point", mOff: "Mesure désactivée", secOn: "Boîte de coupe : tirez les poignées rondes", secOff: "Coupe désactivée",
+  cutOn: "Coupe à 1,20 m au-dessus du sol ; Page préc. / suiv. la déplacent", cutAt: "Coupe à {h} m", walkOn: "À pied : W A S D pour avancer, glisser pour regarder, Échap arrête", walkOff: "Visite terminée",
+  hidden: "Masqué ; Alt + H affiche tout", only: "Seulement la sélection ; Alt + H affiche tout", shown: "Tout est affiché", xOn: "Rayons X activés", xOff: "Rayons X désactivés",
+  persp: "Perspective", ortho: "Orthographique", back: "Arrière", left: "Gauche", bottom: "Dessous", temp: "Température", co2: "CO2", simulated: "simulé", noPlanSel: "Sélectionnez d'abord un élément en 3D.",
+  door: "porte", window: "fenêtre", slab: "dalle", stair: "escalier", wall: "mur", room: "pièce", gap: "ouverture", fire: "symbole incendie", column: "poteau", furniture: "meuble", fitting: "équipement", appliance: "appareil"},
+ de: {verify: "Zu prüfen", cModel: "Modell", cConf: "Sicherheit", review: "Prüfung", tHelp: "Tasten und Hilfe (?)", tSelect: "Auswählen (Klick, Umschalt + Klick ergänzt)",
+  tMeasure: "Zwei Punkte messen (M)", tSection: "Schnittbox, Griffe ziehen (Umschalt + B)", tPlanCut: "Schnitt auf 1,2 m wie im Plan (Alt + B)", tXray: "Röntgen (Alt + Z)",
+  tWalk: "Begehen (Umschalt + `)", lView: "Ansicht", top: "Oben", front: "Vorne", right: "Rechts", iso: "3D", tTop: "Oben (7)", tFront: "Vorne (1)", tRight: "Rechts (3)",
+  hide: "Ausblenden", isolate: "Isolieren", showall: "Alles zeigen", tHide: "Auswahl ausblenden (H)", tIsolate: "Nur die Auswahl (Umschalt + H)", tShowAll: "Alles zeigen (Alt + H)",
+  lShow: "Zeigen", rooms: "Räume", dims: "Maße", grid: "Raster", sensors: "Sensoren", tRooms: "Raumnamen, Flächen, Nutzungen (L)", tDims: "Maße aller Wände (D)",
+  tGrid: "Achsraster und Geschosse (G)", tSensors: "Simulierte Raumsensoren", tDragZoom: "Ziehen zum Zoomen", tDragPan: "Ziehen zum Verschieben", tOrtho: "Perspektive / orthogonal (5)",
+  tFit: "Ganzes Modell (Pos1)", tFrame: "Auswahl einpassen (F)", outliner: "Gliederung", tSide: "Seitenleiste zeigen oder ausblenden (N)", find: "Nach Namen suchen", properties: "Eigenschaften",
+  plan2d: "2D-Plan", whole: "Ganzer Plan", toSel: "Auf Auswahl zoomen", close: "Schließen", planHelp: "Scrollen oder ziehen mit zwei Fingern zum Zoomen, ziehen zum Verschieben. Ein Element im Plan anklicken wählt es in 3D.",
+  reviewIntro: "Optional. Gehen Sie die unsicheren Punkte durch, bewerten Sie jeden und speichern Sie Ihre Notizen als Datei.",
+  prev: "Zurück", next: "Weiter", fCheck: "Zu prüfende Punkte", fLow: "Geringe Sicherheit", fMed: "Mittlere Sicherheit", fAll: "Alle Elemente",
+  notes: "Prüfer und allgemeine Notizen", name: "Name oder Kürzel", role: "Funktion", rStruct: "Tragwerksplaner", rMep: "TGA-Ingenieur", rArch: "Architekt", rBim: "BIM-Modellierer", rOther: "Andere",
+  general: "Allgemeine Notizen zu diesem Modell", saveJson: "Notizen speichern (.json)", saveTxt: "Als Text speichern (.txt)", keys: "Tasten und Maus (wie Blender)", trackpad: "Trackpad",
+  padAuto: "Auto", padOrbit: "Zwei Finger drehen", padZoom: "Zwei Finger zoomen", padHelp: "Wie Blender: zwei Finger drehen, Umschalt + zwei Finger verschieben, Spreizen zoomt.",
+  high: "wahrscheinlich richtig", medium: "ansehen", low: "prüfen", confNote: "Von dxf2ifc ergänzt: wie sicher der Konverter bei jedem Element ist.",
+  windows: "Fenster", nothing: "Ein Element anklicken zeigt seine Eigenschaften. Umschalt + Klick fügt hinzu.", model: "Modell", storeys: "Geschosse", elements: "Elemente", toReview: "Zu prüfen",
+  type: "Typ", nameL: "Name", storey: "Geschoss", material: "Material", confidence: "Sicherheit", rule: "Regel", file: "Zeichnung", layer: "Layer", handles: "Objekte",
+  printed: "Angegebene Fläche", gid: "IFC GlobalId", gIdentity: "Identität", gSource: "Aus der Zeichnung", gData: "Eigenschaften und Mengen", gSensor: "Sensoren (simuliert)",
+  selected: "Elemente ausgewählt", totals: "Summen", frameB: "Einpassen", isolateB: "Isolieren", hideB: "Ausblenden", clearB: "Leeren", copy: "Kopieren", copied: "Kopiert",
+  mouse: "<kbd>Klick</kbd> wählen · <kbd>Ziehen</kbd> drehen · <kbd>Rechts ziehen</kbd> verschieben · <kbd>Rad</kbd> zoomen", mousePad: "<kbd>Klick</kbd> wählen · <kbd>Zwei Finger</kbd> drehen · <kbd>⇧ zwei Finger</kbd> verschieben · <kbd>Spreizen</kbd> zoomen",
+  howTo: "<b>Weiter</b> zeigt den ersten Punkt. Ähnliche Elemente sind gruppiert: sie blinken, eine Antwort gilt für alle.",
+  isRight: "Ist dieses Element richtig?", areRight: "Sind diese richtig? Eine Antwort gilt für alle.", ok: "Richtig", wrong: "Falsch", unsure: "Unsicher", comment: "Kommentar (optional)",
+  whyCheck: "Warum prüfen", question: "Punkt", of: "von", answered: "beantwortet", marked: "bewertet", savedB: "In diesem Browser gespeichert", savedAt: "um",
+  notInModel: "Nicht im Modell", notInWhy: "in der Zeichnung gefunden, aber nicht platziert:", acceptable: "Ist es in Ordnung, diese von Hand zu ergänzen?",
+  accept: "In Ordnung", notAccept: "Nicht in Ordnung", assumed: "Angenommene Geschosswerte", assumedWhy: "nicht in der Zeichnung, daher angenommen:", assumedQ: "Sind diese Werte in Ordnung?",
+  blinkHint: "Sie blinken im Modell. Ist eines anders, klicken Sie es an und antworten Sie nur dafür.", alsoIn: "Punkt {n} deckt dieses Element mit ähnlichen schon ab.",
+  allDone: "Alle Punkte beantwortet.", someOpen: "{a} von {b} Punkten beantwortet", stillOpen: "Noch offen: {list}.", saveEnd: "Speichern Sie Ihre Notizen mit den Knöpfen unten.",
+  emptyList: "Nichts in dieser Liste.", fileSaved: "Gespeichert als {f} (meist unter Downloads).",
+  kMouse: "Links / Mitte ziehen", kMouseV: "drehen", kPan: "Umschalt + ziehen, rechts ziehen", kPanV: "verschieben", kZoom: "Rad, Spreizen, + und -", kZoomV: "zoomen (zum Zeiger)",
+  kSel: "Klick / Umschalt + Klick", kSelV: "wählen / hinzufügen, mit Summen", kViews: "1 / 3 / 7", kViewsV: "vorne / rechts / oben; mit Alt: hinten / links / unten",
+  k5: "5 / 9", k5V: "Perspektive oder orthogonal / Gegenansicht", k46: "4 / 6 / 8 / 2", k46V: "um 15 Grad drehen", kHome: "Pos1 oder 0 / F", kHomeV: "ganzes Modell / Auswahl einpassen",
+  kH: "H / Umschalt + H / Alt + H", kHV: "ausblenden / andere ausblenden / alles zeigen", kAltA: "Alt + A", kAltAV: "Auswahl leeren", kX: "Alt + Z", kXV: "Röntgen",
+  kB: "Umschalt + B / Alt + B", kBV: "Schnittbox / Schnitt auf 1,2 m (Bild auf / ab verschiebt)", kWalk: "Umschalt + `", kWalkV: "begehen: W A S D, ziehen zum Umsehen, Q / E runter / hoch, Esc beendet",
+  kM: "M", kMV: "zwei Punkte messen", kL: "L / D / G", kLV: "Raumschilder / Wandmaße / Raster und Geschosse", kN: "N", kNV: "Seitenleiste zeigen oder ausblenden",
+  kP: "Tab", kPV: "2D-Plan öffnen oder schließen", kJ: "J / K", kJV: "nächster / vorheriger Punkt (bei offener Prüfung)", kEsc: "Esc", kEscV: "Messen oder Begehen beenden, schließen",
+  mOn: "Messen: ersten Punkt anklicken", m2: "Messen: zweiten Punkt anklicken", mOff: "Messen aus", secOn: "Schnittbox: runde Griffe ziehen", secOff: "Schnitt aus",
+  cutOn: "Schnitt 1,20 m über dem Boden; Bild auf / ab verschiebt ihn", cutAt: "Schnitt auf {h} m", walkOn: "Begehen: W A S D, ziehen zum Umsehen, Esc beendet", walkOff: "Begehen aus",
+  hidden: "Ausgeblendet; Alt + H zeigt alles", only: "Nur die Auswahl; Alt + H zeigt alles", shown: "Alles wieder sichtbar", xOn: "Röntgen an", xOff: "Röntgen aus",
+  persp: "Perspektive", ortho: "Orthogonal", back: "Hinten", left: "Links", bottom: "Unten", temp: "Temperatur", co2: "CO2", simulated: "simuliert", noPlanSel: "Wählen Sie zuerst ein Element in 3D.",
+  door: "Tür", window: "Fenster", slab: "Decke", stair: "Treppe", wall: "Wand", room: "Raum", gap: "Öffnung", fire: "Brandschutzsymbol", column: "Stütze", furniture: "Möbel", fitting: "Ausstattung", appliance: "Gerät"}};
+const KIND_NAMES = {fr: {walls: "murs", openings: "ouvertures", rooms: "pièces", slabs: "dalles", stairs: "escaliers", columns: "poteaux", railings: "garde-corps", beams: "poutres", ceilings: "plafonds", furniture: "mobilier", fittings: "équipements", "fire safety": "sécurité incendie", gaps: "baies", extras: "autres"},
+  de: {walls: "Wände", openings: "Öffnungen", rooms: "Räume", slabs: "Decken", stairs: "Treppen", columns: "Stützen", railings: "Geländer", beams: "Träger", ceilings: "Unterdecken", furniture: "Möbel", fittings: "Ausstattung", "fire safety": "Brandschutz", gaps: "Durchbrüche", extras: "Weitere"}};
+let lang = "en";
+try { lang = localStorage.getItem("dxf2ifc-lang") || (navigator.language || "en").slice(0, 2); } catch {}
+if (!L[lang]) lang = "en";
+const t = (k, vars) => { let s = L[lang][k] ?? L.en[k] ?? k; for (const [a, b] of Object.entries(vars || {})) s = s.replace("{" + a + "}", b); return s; };
+const kindName = k => (KIND_NAMES[lang] || {})[k] || k;
+
+// ---------------------------------------------------------------- icons
+const P = {cursor: '<path d="M5 3l14 8-6 2-2 6z"/>', ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  box: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>', cut: '<path d="M3 13h18"/><path d="M6 13V7l6-3 6 3v6" stroke-dasharray="2 2"/><path d="M6 13v5h12v-5"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', walk: '<circle cx="13" cy="4" r="2"/><path d="M9 21l3-7 3 3v4M7 12l3-4h4l3 3M12 14l-1-6"/>',
+  zoom: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/>', hand: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 10a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.7L7 14"/>',
+  grid: '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>', home: '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>', target: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><circle cx="12" cy="12" r="3"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>', panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>'};
+document.querySelectorAll("[data-icon]").forEach(b => {
+  b.insertAdjacentHTML("afterbegin", `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[b.dataset.icon]}</svg>`);
+  if (b.dataset.key) b.insertAdjacentHTML("beforeend", `<span class="k">${b.dataset.key}</span>`);
+});
+function applyLang() {
+  document.documentElement.lang = lang; $("lang").value = lang;
+  document.querySelectorAll("[data-i18n]").forEach(e => { e.textContent = t(e.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-tip]").forEach(e => { e.dataset.tip = t(e.dataset.i18nTip); e.setAttribute("aria-label", t(e.dataset.i18nTip)); });
+  document.querySelectorAll("[data-i18n-title]").forEach(e => { e.title = t(e.dataset.i18nTitle); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
+  const K = [["kMouse", "kMouseV"], ["kPan", "kPanV"], ["kZoom", "kZoomV"], ["kSel", "kSelV"], ["kViews", "kViewsV"], ["k5", "k5V"], ["k46", "k46V"], ["kHome", "kHomeV"],
+    ["kH", "kHV"], ["kAltA", "kAltAV"], ["kX", "kXV"], ["kB", "kBV"], ["kWalk", "kWalkV"], ["kM", "kMV"], ["kL", "kLV"], ["kN", "kNV"], ["kP", "kPV"], ["kJ", "kJV"], ["kEsc", "kEscV"]];
+  $("keys").innerHTML = K.map(([a, b]) => `<tr><td>${esc(t(a))}</td><td>${esc(t(b))}</td></tr>`).join("");
+}
+applyLang();
 
 // ---------------------------------------------------------------- scene
-const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf4f5f7);
-let camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 5000);  // narrow: columns stay upright, less wide-angle lean
+const TYPE_COLOURS = {walls: "#d7d2c8", openings: "#9c7b5b", rooms: "#8fc3ea", slabs: "#c2c8cf", stairs: "#b49a86", columns: "#8796a4", railings: "#5f7180", beams: "#94a3b4", ceilings: "#f4f6f8", furniture: "#c9b8ad", fittings: "#e8edf1", "fire safety": "#c0392b", gaps: "#f39c5a", extras: "#7e57c2"};
+const WINDOW_COLOUR = "#6fb6e8";
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeef3f8);
+const vw = () => $("view").clientWidth, vh = () => $("view").clientHeight;
+let camera = new THREE.PerspectiveCamera(30, vw() / vh(), 0.1, 5000);  // narrow: columns stay upright, less wide-angle lean
 camera.up.set(0, 0, 1);
 const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });  // stencil: filled section cuts
-renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(vw(), vh());
 $("view").appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9488, 2.0));
-const sun = new THREE.DirectionalLight(0xfff6e8, 1.4); sun.position.set(1, -2, 3); scene.add(sun);
-const fill = new THREE.DirectionalLight(0xdde8ff, 0.5); fill.position.set(-2, 1, 1.5); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa6b2, 2.0));
+const sun = new THREE.DirectionalLight(0xfffaf0, 1.35); sun.position.set(1, -2, 3); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xdbe9f7, 0.55); fill.position.set(-2, 1, 1.5); scene.add(fill);
 // Thin dark outlines on solid elements: wall ends, door frames and each step stay readable in any colour.
-const edgeMat = new THREE.LineBasicMaterial({ color: 0x2b2f36, transparent: true, opacity: 0.45 });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x23364a, transparent: true, opacity: 0.42 });
 const glassMat = new THREE.MeshLambertMaterial({ color: 0xa8d4f0, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
 const groups = {}, meshes = [], box = new THREE.Box3();
 for (const item of DATA) {
   // Window panes (item.glass: triangle numbers) become a see-through child mesh; the rest is the element itself.
   const glassSet = new Set(item.glass || []), keep = [], pane = [];
-  for (let t = 0; t < item.f.length / 3; t++) (glassSet.has(t) ? pane : keep).push(item.f[3 * t], item.f[3 * t + 1], item.f[3 * t + 2]);
+  for (let i = 0; i < item.f.length / 3; i++) (glassSet.has(i) ? pane : keep).push(item.f[3 * i], item.f[3 * i + 1], item.f[3 * i + 2]);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(item.v, 3)); g.setIndex(keep); g.computeVertexNormals();
   const see = item.kind === "rooms" || item.kind === "gaps";  // see-through: a room's volume, the empty box of a gap
-  const m = new THREE.MeshLambertMaterial({ transparent: see, opacity: see ? (item.kind === "gaps" ? 0.55 : 0.35) : 1, depthWrite: !see, side: THREE.DoubleSide });
+  const m = new THREE.MeshLambertMaterial({ transparent: see, opacity: see ? (item.kind === "gaps" ? 0.55 : 0.28) : 1, depthWrite: !see, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m); mesh.userData = item; meshes.push(mesh);
   if (!see) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), edgeMat); e.raycast = () => {}; mesh.add(e); }
   if (pane.length) {
@@ -180,28 +444,27 @@ for (const item of DATA) {
   (groups[item.kind] ||= new THREE.Group()).add(mesh); box.expandByObject(mesh);
 }
 const HIDDEN = new Set(["ceilings"]);  // ceilings would cover the rooms seen from above: off until asked for
-for (const [kind, group] of Object.entries(groups)) {
-  scene.add(group); group.visible = !HIDDEN.has(kind);
-}
+for (const [kind, group] of Object.entries(groups)) { scene.add(group); group.visible = !HIDDEN.has(kind); }
 const centre = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length() || 10;
 const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.14; controls.zoomToCursor = true;  // smooth, and zoom goes where the cursor is
 controls.target.copy(centre); camera.position.copy(centre).add(new THREE.Vector3(0.48, -0.67, 0.57).multiplyScalar(size * 1.9));  // whole model in a 30 degree lens
 controls.update();
 const home = camera.position.clone();
 // A faint 1 m grid under the model, for scale.
 { const s = Math.ceil(Math.max(box.max.x - box.min.x, box.max.y - box.min.y) * 1.3 / 10) * 10 || 20;
-  const grid = new THREE.GridHelper(s, s, 0xc4c8cf, 0xe1e4e8); grid.rotation.x = Math.PI / 2;
+  const grid = new THREE.GridHelper(s, s, 0xbfcfdd, 0xdde6ee); grid.rotation.x = Math.PI / 2;
   grid.position.set(centre.x, centre.y, box.min.z - 0.01); scene.add(grid); }
 const roomName = d => (d.long_name || "").replace(/\s*\(\s*\)\s*$/, "");  // "cave C.10 ()": the drawing left the brackets empty
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Z = V3(0, 0, 1);
 
-// ---------------------------------------------------------------- colours
-// The colours are added by this program, not taken from the drawing: by default they say how sure it is.
-let colourBy = "confidence", sensorsOn = false;
+// ---------------------------------------------------------------- colours: the model's own by default, confidence on request
+let colourBy = "model", sensorsOn = false;
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-const reading = id => { const h = hash(id), t = Date.now() / 1000;
-  return { temp: 19 + (h % 50) / 10 + 1.2 * Math.sin(t / 20 + h), co2: 450 + (h % 400) + 80 * Math.sin(t / 30 + h / 7) }; };
-// walls by material when coloured by type: concrete grey, masonry sand, plasterboard white, brick red, timber brown
-const MATERIAL_COLOURS = {Concrete: "#b0b3b8", Masonry: "#d9c7a7", Plasterboard: "#eeeae4", Brick: "#c47a5a", Timber: "#b08a5f"};
+const reading = id => { const h = hash(id), s = Date.now() / 1000;
+  return { temp: 19 + (h % 50) / 10 + 1.2 * Math.sin(s / 20 + h), co2: 450 + (h % 400) + 80 * Math.sin(s / 30 + h / 7) }; };
+// walls by material: concrete grey, masonry sand, plasterboard white, brick red, timber brown
+const MATERIAL_COLOURS = {Concrete: "#b7bcc2", Masonry: "#dccbb0", Plasterboard: "#efebe5", Brick: "#c47a5a", Timber: "#b08a5f"};
 const baseColour = d => colourBy === "confidence" ? (COLOURS[d.level] || "#9aa0a6")
   : d.type === "IfcWindow" ? WINDOW_COLOUR
   : (d.kind === "walls" && MATERIAL_COLOURS[(d.material || "").split(" (")[0]]) || TYPE_COLOURS[d.kind] || "#9aa0a6";
@@ -211,86 +474,71 @@ function paint() {
     if (sensorsOn && d.kind === "rooms") { const k = Math.min(1, Math.max(0, (reading(d.id).temp - 18) / 8)); m.material.color.setRGB(k, 0.35, 1 - k); }
     else m.material.color.set(baseColour(d));
   }
+  const sw = c => `<span class="sw" style="background:${c}"></span>`;
   $("legend").innerHTML = colourBy === "confidence"
-    ? Object.entries(COLOURS).map(([k, c]) => `<span class="sw" style="background:${c}"></span>${k}: ${{high: "probably right", medium: "worth a look", low: "check this"}[k] || ""}`).join("<br>")
-    : Object.entries(TYPE_COLOURS).filter(([k]) => groups[k]).map(([k, c]) => `<span class="sw" style="background:${c}"></span>${k}`).join("<br>")
-      + (groups.openings ? `<br><span class="sw" style="background:${WINDOW_COLOUR}"></span>windows` : "");
-  $("legendnote").textContent = colourBy === "confidence"
-    ? "These colours are added by this program, not by the drawing. They show how sure it is about each element." : "";
+    ? `<b>${t("cConf")}</b>` + Object.entries(COLOURS).map(([k, c]) => `<div>${sw(c)}${esc(t(k))}</div>`).join("") + `<div class="hint" style="display:block">${esc(t("confNote"))}</div>`
+    : `<b>${t("cModel")}</b>` + Object.entries(TYPE_COLOURS).filter(([k]) => groups[k] && !HIDDEN.has(k)).map(([k, c]) => `<div>${sw(c)}${esc(kindName(k))}</div>`).join("")
+      + (groups.openings ? `<div>${sw(WINDOW_COLOUR)}${esc(t("windows"))}</div>` : "");
+  document.querySelectorAll("#cmode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.colour === colourBy));
 }
-$("colourby").onchange = e => { colourBy = e.target.value; paint(); };
-$("sensors").onchange = e => { sensorsOn = e.target.checked; if (sensorsOn && groups.rooms) groups.rooms.visible = true; paint(); if (picked) describe(picked); };
-setInterval(() => { if (sensorsOn) { paint(); if (picked && picked.userData.kind === "rooms") sensorRows(picked); } }, 2000);
+document.querySelectorAll("#cmode button").forEach(b => b.onclick = () => { colourBy = b.dataset.colour; paint(); });
+setInterval(() => { if (sensorsOn) { paint(); if (picked && picked.userData.kind === "rooms") showProps(selection); } }, 2000);
 paint();
 
-// ---------------------------------------------------------------- saved answers
-// Saved in the browser on every change; also written to a file on disk when the browser allows it (Chrome, Edge).
+// ---------------------------------------------------------------- smooth camera moves
+let tween = null;
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+function flyTo(pos, target, ms = 550) {
+  if (still.matches) ms = 1;
+  tween = {t0: performance.now(), ms, p0: camera.position.clone(), q0: controls.target.clone(), p1: pos.clone(), q1: target.clone()};
+}
+controls.addEventListener("start", () => { tween = null; });
+function stepTween(now) {
+  if (!tween) return;
+  const k = Math.min(1, (now - tween.t0) / tween.ms), e = 1 - Math.pow(1 - k, 3);
+  camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.q0, tween.q1, e);
+  if (k >= 1) tween = null;
+}
+
+// ---------------------------------------------------------------- review notes (optional): kept in the browser, saved as a file on request
 const KEY = "dxf2ifc-3d:" + SETUP.title + ":" + location.pathname;
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 saved.items ||= {}; saved.form ||= {}; saved.started ||= Date.now();
-const fileName = "feedback-" + SETUP.title.replace(/\.dxf$/i, "").replace(/[^\w-]+/g, "_") + ".json";
-const answers = () => JSON.stringify({file: SETUP.title, ...saved.form,
-  minutes_on_page: +((Date.now() - saved.started) / 60000).toFixed(1),
-  verdicts: Object.fromEntries(Object.entries(saved.items).filter(([, v]) => v.verdict || (v.comment || "").trim())
-    .map(([id, v]) => [`${id} | ${v.what}`, v])),
-  saved: new Date().toISOString()}, null, 1);
-const marked = () => Object.values(saved.items).filter(v => v.verdict).length;
-let handle = null, fileOk = false, asked = false, lastWrite = "";
-const canFile = "showSaveFilePicker" in window;
-function status() {
-  const n = marked(), time = lastWrite ? ` at ${lastWrite}` : "";
-  const where = fileOk ? `Saved to the file <b>${esc(handle.name)}</b>${time}.`
-    : canFile ? `Saved in this browser${time}. Choose a feedback file to also keep a copy on disk.`
-    : `Saved in this browser${time}. When you finish, press Download feedback and email the file.`;
-  $("status").innerHTML = `${n} element${n === 1 ? "" : "s"} marked. ${where}`;
-  $("status").className = fileOk ? "ok" : "warn"; $("choose").hidden = !canFile || fileOk;
-}
-// The file handle survives a reload in IndexedDB; the browser asks again for permission on the next click.
-const db = () => new Promise((ok, bad) => { const r = indexedDB.open("dxf2ifc", 1);
-  r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = bad; });
-const keepHandle = async h => { try { (await db()).transaction("files", "readwrite").objectStore("files").put(h, KEY); } catch {} };
-const loadHandle = async () => { try { const s = (await db()).transaction("files").objectStore("files").get(KEY);
-  return await new Promise(ok => { s.onsuccess = () => ok(s.result || null); s.onerror = () => ok(null); }); } catch { return null; } };
-async function writeFile() {
-  if (!handle) return;
-  try {
-    if ((await handle.queryPermission({mode: "readwrite"})) !== "granted") { fileOk = false; return status(); }
-    const w = await handle.createWritable(); await w.write(answers()); await w.close();
-    fileOk = true;
-  } catch { fileOk = false; }
-  status();
-}
-async function chooseFile() {  // must run inside a click: the browser only shows its save dialog then
-  asked = true;
-  try { handle = await showSaveFilePicker({suggestedName: fileName, types: [{description: "Feedback", accept: {"application/json": [".json"]}}]});
-        keepHandle(handle); await writeFile(); } catch { status(); }
-}
-async function regain() {  // after a reload: one click gives the page its file back
-  if (handle && !fileOk) try { if ((await handle.requestPermission({mode: "readwrite"})) === "granted") await writeFile(); } catch {}
-}
-let timer = null;
-function store(now) {
-  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
-  lastWrite = new Date().toTimeString().slice(0, 5);
-  clearTimeout(timer); timer = setTimeout(writeFile, now ? 0 : 600); status();
-}
-$("choose").onclick = chooseFile;
-$("download").onclick = () => {
-  const link = Object.assign(document.createElement("a"), {download: fileName, href: URL.createObjectURL(new Blob([answers()], {type: "application/json"}))});
-  document.body.appendChild(link); link.click(); link.remove();
-  $("status").innerHTML = `Downloaded <b>${esc(fileName)}</b> (usually in your Downloads folder). Please email it to the person who sent you this plan.`;
+const stem = "review-" + SETUP.title.replace(/\.dxf$/i, "").replace(/[^\w-]+/g, "_");
+const kept = () => Object.entries(saved.items).filter(([, v]) => v.verdict || (v.comment || "").trim());
+const answers = () => JSON.stringify({file: SETUP.title, ...saved.form, minutes_on_page: +((Date.now() - saved.started) / 60000).toFixed(1),
+  verdicts: Object.fromEntries(kept().map(([id, v]) => [`${id} | ${v.what}`, v])), saved: new Date().toISOString()}, null, 1);
+const answersText = () => {
+  const f = saved.form, V = {ok: L.en.ok, wrong: L.en.wrong, unsure: L.en.unsure};
+  return [`Review notes: ${SETUP.title}`, `Reviewer: ${f.name || "-"}${f.role ? " (" + f.role + ")" : ""}`, `Saved: ${new Date().toLocaleString()}`, "",
+    "General notes:", (f.remarks || "-").trim(), "", `Items (${kept().length}):`,
+    ...kept().map(([id, v]) => `- [${V[v.verdict] || "comment"}] ${v.what}${v.why ? "\n    why: " + v.why : ""}${(v.comment || "").trim() ? "\n    note: " + v.comment.trim() : ""}${id.startsWith("q:") ? "" : "\n    IFC id: " + id}`)].join("\r\n");
 };
+const marked = () => Object.values(saved.items).filter(v => v.verdict).length;
+let lastWrite = "";
+function rstatus(extra = "") {
+  const n = marked();
+  $("rstatus").innerHTML = `${n} ${esc(t("marked"))} · ${esc(t("savedB"))}${lastWrite ? " " + esc(t("savedAt")) + " " + lastWrite : ""}.${extra ? "<br>" + extra : ""}`;
+}
+function store() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} lastWrite = new Date().toTimeString().slice(0, 5); rstatus(); }
+function download(body, ext, type) {
+  const name = `${stem}.${ext}`;
+  const link = Object.assign(document.createElement("a"), {download: name, href: URL.createObjectURL(new Blob([body], {type}))});
+  document.body.appendChild(link); link.click(); link.remove(); rstatus(esc(t("fileSaved", {f: name})));
+}
+$("savejson").onclick = () => download(answers(), "json", "application/json");
+$("savetxt").onclick = () => download(answersText(), "txt", "text/plain;charset=utf-8");
 const form = $("form");
 for (const [name, value] of Object.entries(saved.form)) if (form.elements[name]) form.elements[name].value = value;
 form.oninput = () => { saved.form = Object.fromEntries(new FormData(form)); store(); };
-loadHandle().then(h => { handle = h; status(); if (h) writeFile(); });
-status();
+rstatus();
 
-// ---------------------------------------------------------------- picking and describing
+// ---------------------------------------------------------------- picking
 let picked = null, selection = [];
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let down = null;
+const toNdc = e => { const r = renderer.domElement.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); };
 function pickAt(e) {  // the element under the pointer; rooms only when nothing else is there; nothing cut away by the section
-  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+  toNdc(e); ray.setFromCamera(mouse, camera);
   const hits = ray.intersectObjects(meshes.filter(m => m.parent.visible && m.visible)).filter(h => inSection(h.point));
   return hits.find(h => h.object.userData.kind !== "rooms") || hits[0];
 }
@@ -302,33 +550,63 @@ renderer.domElement.addEventListener("pointerup", e => {
   if (!hit) { if (!e.shiftKey && selection.length) clearSelection(); return; }
   if (e.shiftKey) toggleInSelection(byId[hit.object.userData.id]); else select(hit.object.userData.id, false);
 });
-const label = d => { const n = d.long_name || d.name, t = d.type.replace("Ifc", ""); if (d.type === "IfcOpeningElement") return `Gap ${n.replace(/^Opening\s*/, "")}`.trim(); return n.toLowerCase().startsWith(t.toLowerCase()) ? n : `${t} ${n}`.trim(); };
-function sensorRows(mesh) {
-  const r = reading(mesh.userData.id), el = $("sensorrows"); if (!el) return;
-  el.innerHTML = `<tr><td>Temperature</td><td>${r.temp.toFixed(1)} °C (simulated)</td></tr><tr><td>CO2</td><td>${Math.round(r.co2)} ppm (simulated)</td></tr>`;
+const NOUN = {IfcDoor: "door", IfcWindow: "window", IfcSlab: "slab", IfcStair: "stair", IfcSpace: "room", IfcWall: "wall", IfcWallStandardCase: "wall", IfcOpeningElement: "gap", IfcBuildingElementProxy: "fire", IfcColumn: "column", IfcFurniture: "furniture", IfcFurnishingElement: "furniture", IfcSanitaryTerminal: "fitting", IfcElectricAppliance: "appliance"};
+const label = d => { const n = d.long_name || d.name, ty = d.type.replace("Ifc", ""); if (d.type === "IfcOpeningElement") return `${ty} ${n.replace(/^Opening\s*/, "")}`.trim(); return n.toLowerCase().startsWith(ty.toLowerCase()) ? n : `${ty} ${n}`.trim(); };
+const QTY = /^(-?[\d.]+) (m|m²|m³)$/;
+const lvl = d => d.level ? `<span class="lvl"><i style="background:${COLOURS[d.level] || "#9aa0a6"}"></i>${esc(d.confidence ?? "")} · ${esc(t(d.level))}</span>` : "";
+
+// ---------------------------------------------------------------- properties panel (always), like Blender's
+const rowsHtml = rows => "<table>" + rows.filter(r => r[1] !== "" && r[1] != null).map(([k, v, raw]) => `<tr><td>${esc(k)}</td><td>${raw ? v : esc(v)}</td></tr>`).join("") + "</table>";
+function overview() {
+  const n = Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.children.length]));
+  $("props").innerHTML = `<h3>${esc(SETUP.title)}</h3><div class="sub">${esc(t("model"))} · ${SETUP.storeys.map(s => esc(s.name)).join(", ")}</div>
+    <div class="stat"><div><b>${meshes.length}</b><span>${esc(t("elements"))}</span></div><div><b>${n.walls || 0}</b><span>${esc(kindName("walls"))}</span></div><div><b>${n.rooms || 0}</b><span>${esc(kindName("rooms"))}</span></div>
+    <div><b>${n.openings || 0}</b><span>${esc(kindName("openings"))}</span></div><div><b>${SETUP.storeys.length}</b><span>${esc(t("storeys"))}</span></div><div><b>${QUESTIONS.length}</b><span>${esc(t("toReview"))}</span></div></div>
+    <p class="hint">${esc(t("nothing"))}</p>`;
 }
-// One answer card, for a single element or for a question that covers many.
-let advance = null;
+function showProps(ms) {
+  if (!ms || !ms.length) return overview();
+  if (ms.length > 1) return summarize(ms);
+  const d = ms[0].userData, sensors = sensorsOn && d.kind === "rooms" ? reading(d.id) : null;
+  $("props").innerHTML = `<h3>${esc(label(d))}</h3><div class="sub">${esc(d.type)}${d.storey ? " · " + esc(d.storey) : ""}</div>`
+    + `<div class="grp">${esc(t("gIdentity"))}</div>` + rowsHtml([[t("nameL"), d.long_name ? `${d.long_name} (${d.name})` : d.name], [t("type"), d.type], [t("storey"), d.storey],
+      [t("material"), d.material], [t("confidence"), lvl(d), true], [t("rule"), d.rule]])
+    + `<div class="grp">${esc(t("gSource"))}</div>` + rowsHtml([[t("file"), d.file], [t("layer"), d.layer], [t("handles"), d.handles], [t("printed"), d.printed_area ? d.printed_area + " m²" : ""]])
+    + ((d.props || []).length ? `<div class="grp">${esc(t("gData"))}</div>` + rowsHtml(d.props) : "")
+    + (sensors ? `<div class="grp">${esc(t("gSensor"))}</div>` + rowsHtml([[t("temp"), `${sensors.temp.toFixed(1)} °C`], [t("co2"), `${Math.round(sensors.co2)} ppm`]]) : "")
+    + `<div class="grp">IFC</div><table><tr><td>${esc(t("gid"))}</td><td><code>${esc(d.id)}</code> <button class="btn" id="copyid" style="padding:1px 7px;font-size:12px">${esc(t("copy"))}</button></td></tr></table>`;
+  $("copyid").onclick = async e => { try { await navigator.clipboard.writeText(d.id); e.target.textContent = t("copied"); } catch {} };
+}
+function summarize(ms) {
+  const types = {}, sums = {};
+  for (const m of ms) {
+    const d = m.userData, k = kindName(d.kind); types[k] = (types[k] || 0) + 1;
+    for (const [key, v] of d.props || []) { const q = QTY.exec(v); if (q && /area|volume|length|perimeter/i.test(key)) sums[`${key} (${q[2]})`] = (sums[`${key} (${q[2]})`] || 0) + +q[1]; }
+  }
+  $("props").innerHTML = `<h3>${ms.length} ${esc(t("selected"))}</h3>` + rowsHtml(Object.entries(types).map(([k, n]) => [k, String(n)]))
+    + (Object.keys(sums).length ? `<div class="grp">${esc(t("totals"))}</div>` + rowsHtml(Object.entries(sums).map(([k, v]) => [k, v.toFixed(2)])) : "")
+    + `<div class="row"><button class="btn" id="s-frame">${esc(t("frameB"))}</button><button class="btn" id="s-iso">${esc(t("isolateB"))}</button><button class="btn" id="s-hide">${esc(t("hideB"))}</button><button class="btn" id="s-clear">${esc(t("clearB"))}</button></div>`;
+  $("s-frame").onclick = () => frame(selection); $("s-iso").onclick = isolate; $("s-hide").onclick = hideSelected; $("s-clear").onclick = clearSelection;
+}
+
+// ---------------------------------------------------------------- review cards
+let advance = null, reviewOn = false;
 function card(o) {
   const mine = saved.items[o.key] || {};
-  $("el").innerHTML = (o.counter ? `<p style="margin:0 0 4px"><b id="counter">${o.counter}</b></p>` : "")
-    + `<h2 style="margin-top:0">${esc(o.title)}</h2>`
-    + (o.why ? `<div class="why"><b>Why check:</b> ${o.why}</div>` : "")
-    + `<p style="margin:6px 0 2px"><b>${o.question}</b></p>`
-    + `<div class="row verdict" role="group" aria-label="Your verdict">`
-    + [["ok", "Correct"], ["wrong", "Wrong"], ["unsure", "Not sure"]].map(([v, t], i) => [v, (o.labels || [])[i] || t]).map(([v, t]) =>
-        `<button type="button" data-v="${v}" aria-pressed="${mine.verdict === v}">${t}</button>`).join("") + `</div>`
-    + `<label>Comment (optional)<textarea id="comment" rows="2">${esc(mine.comment || "")}</textarea></label>` + (o.extra || "");
+  const labels = o.labels || [t("ok"), t("wrong"), t("unsure")];
+  $("el").innerHTML = (o.counter ? `<p class="hint" style="margin:8px 0 2px"><b id="counter">${o.counter}</b></p>` : "")
+    + `<h3 style="margin:4px 0;font-size:17px;color:var(--navy)">${esc(o.title)}</h3>`
+    + (o.why ? `<div class="why"><b>${esc(t("whyCheck"))}:</b> ${o.why}</div>` : "")
+    + `<p style="margin:8px 0 2px"><b>${o.question}</b></p>`
+    + `<div class="verdict" role="group">` + ["ok", "wrong", "unsure"].map((v, i) => `<button type="button" data-v="${v}" aria-pressed="${mine.verdict === v}">${esc(labels[i])}</button>`).join("") + `</div>`
+    + `<label>${esc(t("comment"))}<textarea id="comment" rows="2">${esc(mine.comment || "")}</textarea></label>` + (o.extra || "");
   const entry = () => saved.items[o.key] ||= {what: o.title, why: o.whyText, ...(o.ids ? {ids: o.ids} : {})};
   $("el").querySelectorAll(".verdict button").forEach(b => b.onclick = () => {
-    if (canFile && !handle && !asked) chooseFile();  // first answer: ask once where to keep the file
-    else regain();
     Object.assign(entry(), {verdict: b.dataset.v, seconds: Math.round((Date.now() - saved.started) / 1000)});
     $("el").querySelectorAll(".verdict button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    store(true);
-    if ($("counter")) $("counter").textContent = $("counter").textContent.replace(/\(\d+ answered\)/, () => `(${answeredIn(currentList())} answered)`);
-    // Questions move on by themselves; typing a comment (or clicking into it) stops that.
-    clearTimeout(advance); if (o.auto) advance = setTimeout(() => stepThrough(1), 900);
+    store();
+    if ($("counter")) $("counter").textContent = $("counter").textContent.replace(/\(\d+ [^)]*\)/, () => `(${answeredIn(currentList())} ${t("answered")})`);
+    clearTimeout(advance); if (o.auto) advance = setTimeout(() => stepThrough(1), 900);  // typing a comment stops the move on
   });
   $("comment").oninput = e => { clearTimeout(advance); entry().comment = e.target.value; store(); };
   $("comment").onfocus = () => clearTimeout(advance);
@@ -336,20 +614,11 @@ function card(o) {
 function describe(mesh, counter = "") {
   const d = mesh.userData, why = (NOTES[d.id] || []).join("; ");
   const also = QUESTIONS.filter(q => q.ids.length > 1 && q.ids.includes(d.id)).map(q => QUESTIONS.indexOf(q) + 1);
-  const rows = [["Type", d.type], ["Name", d.long_name ? `${d.long_name} (${d.name})` : d.name], ["Storey", d.storey],
-    ["Confidence", d.confidence == null ? "" : `${d.confidence} (${d.level})`], ["Rule", d.rule], ["Material", d.material], ["Source", d.source],
-    ["Printed area", d.printed_area ? d.printed_area + " m2" : ""], ...(d.props || [])];
-  card({key: d.id, title: label(d), counter, question: "Is this element right?", whyText: why,
-    why: why ? esc(why) + (also.length
-      ? `<br><span class="hint">Question ${also.join(" and ")} already covers this one with others like it. Answer here only if this one is different.</span>` : "") : "",
-    extra: `<details style="margin-top:6px"><summary>Details</summary><table>`
-      + rows.filter(r => r[1] !== "" && r[1] != null).map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`).join("")
-      + `<tr><td>IFC GlobalId</td><td><code>${esc(d.id)}</code></td></tr><tbody id="sensorrows"></tbody></table></details>`});
-  if (sensorsOn && d.kind === "rooms") sensorRows(mesh);
+  card({key: d.id, title: label(d), counter, question: t("isRight"), whyText: why,
+    why: why ? esc(why) + (also.length ? `<br><span class="hint">${esc(t("alsoIn", {n: also.join(", ")}))}</span>` : "") : ""});
 }
 // Elements flagged for the same reason make one question: the engineer answers once for all of them.
 const byId = Object.fromEntries(meshes.map(m => [m.userData.id, m]));
-// A wall can be in two questions (single line, and a gap in it); two gaps in one wall count it once.
 const QUESTIONS = Object.values(Object.entries(NOTES).filter(([id]) => byId[id]).flatMap(([id, whys]) => whys.map(why => [id, why]))
   .reduce((by, [id, why]) => {
     const key = why.replace(/\d+(\.\d+)?/g, "#");  // "Room area 12.1 m2 differs..." and "...14.3 m2..." are one question
@@ -364,54 +633,63 @@ function frame(ms) {
   const b = new THREE.Box3(); ms.forEach(m => b.expandByObject(m));
   const c = b.getCenter(new THREE.Vector3()), r = Math.max(b.getSize(new THREE.Vector3()).length(), 4);
   const k = Math.tan(Math.PI / 8) / Math.tan(THREE.MathUtils.degToRad(camera.fov || 45) / 2);  // same framing as a 45 degree lens
-  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(r * 0.6, -r * 0.85, r * 0.75).multiplyScalar(k)); controls.update();
+  flyTo(c.clone().add(V3(r * 0.6, -r * 0.85, r * 0.75).multiplyScalar(k)), c);
 }
-const NOUNS = {IfcSpace: "room", IfcWallStandardCase: "wall", IfcOpeningElement: "gap", IfcBuildingElementProxy: "fire-safety symbol", IfcColumn: "column", IfcFurniture: "furniture item", IfcSanitaryTerminal: "fitting", IfcElectricAppliance: "appliance"};
 const ASSUMED = "Values assumed for the whole storey: ", bullets = items => "<ul style='margin:2px 0;padding-left:18px'>" + items.map(i => `<li>${esc(i)}</li>`).join("") + "</ul>";
 function ask(q, counter) {
   const ms = q.ids.map(id => byId[id]), n = ms.length, same = new Set(q.whys).size === 1;
   if (!n) {  // nothing to show in 3D: a list
     light([]); picked = null; selection = []; afterSelect();
-    return card({key: q.key, title: "Not in the model", counter, auto: true, whyText: q.whys.join(" | "),
-      why: "found on the drawing, but the program could not place them:" + bullets(q.whys),
-      question: "Is it acceptable that these are left out, to be added by hand?", labels: ["Acceptable", "Not acceptable", "Not sure"]});
+    return card({key: q.key, title: t("notInModel"), counter, auto: true, whyText: q.whys.join(" | "), why: esc(t("notInWhy")) + bullets(q.whys),
+      question: t("acceptable"), labels: [t("accept"), t("notAccept"), t("unsure")]});
   }
   ms.forEach(m => { m.parent.visible = true; m.visible = true; }); picked = n === 1 ? ms[0] : null; selection = ms; light(ms); frame(ms); afterSelect();
   if (n === 1 && q.whys[0].startsWith(ASSUMED))
-    return card({key: q.key, title: "Assumed storey values", counter, auto: true, whyText: q.whys[0],
-      why: "these are not on the drawing, so the program assumed them:" + bullets(q.whys[0].slice(ASSUMED.length).split("; ")),
-      question: "Are these values acceptable?"});
-  const types = new Set(ms.map(m => NOUNS[m.userData.type] || m.userData.type.replace("Ifc", "").toLowerCase()));
-  const title = n === 1 ? label(ms[0].userData) : `${n} ${types.size === 1 ? [...types][0] + "s" : "elements"}`;
+    return card({key: q.key, title: t("assumed"), counter, auto: true, whyText: q.whys[0],
+      why: esc(t("assumedWhy")) + bullets(q.whys[0].slice(ASSUMED.length).split("; ")), question: t("assumedQ")});
+  const kinds = new Set(ms.map(m => NOUN[m.userData.type] ? t(NOUN[m.userData.type]) : m.userData.type.replace("Ifc", "").toLowerCase()));
+  const title = n === 1 ? label(ms[0].userData) : `${n} × ${kinds.size === 1 ? [...kinds][0] : t("elements").toLowerCase()}`;
   card({key: q.key, title, counter, ids: q.ids, auto: true, whyText: same ? q.whys[0] : q.key.slice(2).replaceAll("#", "…"),
-    question: n === 1 ? "Is this element right?" : "Are these right? One answer covers all of them.",
+    question: n === 1 ? t("isRight") : t("areRight"),
     why: same ? esc(q.whys[0]) : esc(q.key.slice(2).replaceAll("#", "…"))
-      + `<details><summary style="font-weight:400">The numbers for each (${n})</summary><ul style='margin:2px 0;padding-left:18px'>`
+      + `<details><summary style="font-weight:400">(${n})</summary><ul style='margin:2px 0;padding-left:18px'>`
       + ms.map((m, i) => `<li>${esc(label(m.userData))}: ${esc(q.whys[i])}</li>`).join("") + "</ul></details>",
-    extra: n > 1 ? `<p class="hint">They blink in the model. If one of them is different, click it and answer for that one alone.</p>` : ""});
+    extra: n > 1 ? `<p class="hint">${esc(t("blinkHint"))}</p>` : ""});
 }
 // viewer.html#<GlobalId> selects that element: links from the review page or a portal land on it
 function select(id, move = true, counter = "") {
   const mesh = byId[id]; if (!mesh) return false;
-  picked = mesh; selection = [mesh]; light([mesh]); mesh.parent.visible = true; mesh.visible = true; describe(mesh, counter); afterSelect();
-  if (move) frame([mesh]);
+  picked = mesh; selection = [mesh]; light([mesh]); mesh.parent.visible = true; mesh.visible = true;
+  if (reviewOn) describe(mesh, counter);
+  afterSelect(); if (move) frame([mesh]);
   return true;
 }
+function setReview(on) {
+  reviewOn = on; $("review").classList.toggle("open", on); $("review").setAttribute("aria-hidden", !on); document.body.classList.toggle("reviewing", on);
+  $("reviewbtn").setAttribute("aria-pressed", on);
+  if (on) { if (picked) describe(picked); else if (step < 0) $("el").innerHTML = `<p>${t("howTo")}</p>`; }
+}
+$("reviewbtn").onclick = () => setReview(!reviewOn); $("reviewclose").onclick = () => setReview(false);
 
-// ---------------------------------------------------------------- buttons and keys (everything works without a mouse)
+// ---------------------------------------------------------------- moving the view
 const fit = () => {
-  controls.target.copy(centre); camera.position.copy(home);
   if (camera.isOrthographicCamera) {  // same picture as the perspective view from there
-    const h = home.distanceTo(centre) * Math.tan(Math.PI / 12), a = innerWidth / innerHeight;
+    const h = home.distanceTo(centre) * Math.tan(Math.PI / 12), a = vw() / vh();
     Object.assign(camera, {left: -h * a, right: h * a, top: h, bottom: -h, zoom: 1}); camera.updateProjectionMatrix();
   }
-  controls.update();
+  flyTo(home, centre);
 };
 const zoom = f => {
   if (camera.isOrthographicCamera) { camera.zoom /= f; camera.updateProjectionMatrix(); }
   else camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);
-  controls.update();
 };
+function pan(dx, dy) {  // screen pixels: the model follows the pointer
+  const r = vh(), d = camera.isOrthographicCamera ? (camera.top - camera.bottom) / camera.zoom / r
+    : 2 * camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / r;
+  const right = V3(0, 0, 0).setFromMatrixColumn(camera.matrix, 0), up = V3(0, 0, 0).setFromMatrixColumn(camera.matrix, 1);
+  const off = right.multiplyScalar(-dx * d).add(up.multiplyScalar(dy * d));
+  camera.position.add(off); controls.target.add(off);
+}
 let step = -1;
 const inCheck = () => $("filter").value === "check";
 const currentList = () => { const want = $("filter").value; return inCheck() ? QUESTIONS
@@ -420,37 +698,27 @@ const answeredIn = list => list.filter(x => (saved.items[x.key || x.userData.id]
 function finish(list) {
   light([]); picked = null; selection = []; afterSelect(); fit();
   const open = list.map((q, i) => (saved.items[q.key] || {}).verdict ? null : i + 1).filter(Boolean);
-  $("el").innerHTML = `<h2 style="margin-top:0">${open.length ? `${list.length - open.length} of ${list.length} questions answered` : "All questions answered. Thank you!"}</h2>`
-    + (open.length ? `<p>Still open: question ${open.join(", ")}. Press Previous to go back.</p>` : "")
-    + `<p><b>Last step, about 2 minutes:</b> answer the <b>Overall questions</b>, now open on the left.</p>`
-    + `<p>Then email your feedback file <b>${esc(fileName)}</b> to the person who sent you this folder.`
-    + (fileOk ? ` It is the file you chose when you gave your first answer.` : ` Press <b>Download feedback</b> below to get it.`) + `</p>`;
-  $("overall").open = true; $("overall").scrollIntoView({block: "nearest"});
+  $("el").innerHTML = `<h3 style="margin:8px 0;color:var(--navy)">${open.length ? esc(t("someOpen", {a: list.length - open.length, b: list.length})) : esc(t("allDone"))}</h3>`
+    + (open.length ? `<p>${esc(t("stillOpen", {list: open.join(", ")}))}</p>` : "") + `<p>${esc(t("saveEnd"))}</p>`;
+  $("overall").open = true;
 }
 function stepThrough(dir) {
+  if (!reviewOn) setReview(true);
   const list = currentList();
-  if (!list.length) { $("el").textContent = "Nothing in this list."; return; }
+  if (!list.length) { $("el").textContent = t("emptyList"); return; }
   if (inCheck() && dir > 0 && step === list.length - 1) { step = list.length; return finish(list); }
   if (step >= list.length) step = dir > 0 ? -1 : list.length;
   step = (step + dir + list.length) % list.length;
-  const counter = `${inCheck() ? "Question " : ""}${step + 1} of ${list.length} (${answeredIn(list)} answered)`;
+  const counter = `${inCheck() ? t("question") + " " : ""}${step + 1} ${t("of")} ${list.length} (${answeredIn(list)} ${t("answered")})`;
   if (inCheck()) ask(list[step], counter); else select(list[step].userData.id, true, counter);
 }
-$("fit").onclick = fit; $("zin").onclick = () => zoom(0.8); $("zout").onclick = () => zoom(1.25);
 $("next").onclick = () => stepThrough(1); $("prev").onclick = () => stepThrough(-1);
 $("filter").onchange = () => { step = -1; };
-controls.listenToKeyEvents(window);
-addEventListener("keydown", e => {
-  if (e.target.closest("input,select,textarea") || walking) return;
-  const act = {"+": () => zoom(0.8), "=": () => zoom(0.8), "-": () => zoom(1.25), r: fit, R: fit,
-               n: () => stepThrough(1), N: () => stepThrough(1), p: () => stepThrough(-1), P: () => stepThrough(-1)}[e.key];
-  if (act) { act(); e.preventDefault(); }
-});
-// ---------------------------------------------------------------- Blender-style navigation and tools
 controls.mouseButtons = {LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN};  // Shift + drag pans
-const persp = camera, Z = new THREE.Vector3(0, 0, 1), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const persp = camera;
 let toastTimer;
-function toast(text, ms = 2500) { const t = $("toast"); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => { t.hidden = true; }, ms); }
+function toast(text, ms = 2600) { const el = $("toast"); el.textContent = text; el.hidden = false; $("msg").textContent = text; clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(() => { el.hidden = true; }, ms); }
 function useCamera(next) {
   next.position.copy(camera.position); next.quaternion.copy(camera.quaternion); next.up.copy(Z);
   camera = next; controls.object = next; controls.update(); sync();
@@ -460,54 +728,64 @@ function toggleOrtho() {
     const h = camera.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     useCamera(new THREE.OrthographicCamera(-h * camera.aspect, h * camera.aspect, h, -h, -5000, 5000));
   } else useCamera(persp);
-  toast(camera.isOrthographicCamera ? "Orthographic" : "Perspective");
+  toast(camera.isOrthographicCamera ? t("ortho") : t("persp"));
 }
-function view(x, y, z, name) {  // look from direction (x, y, z) at the target, same distance
+function view(x, y, z, name) {  // look from direction (x, y, z) at the target, same distance, with a short flight
   if (walking) stopWalk();
   const d = camera.position.distanceTo(controls.target), dir = V3(x, y || (z ? -1e-4 : 0), z).normalize();
-  camera.position.copy(controls.target).addScaledVector(dir, d); controls.update(); if (name) toast(name);
+  flyTo(controls.target.clone().addScaledVector(dir, d), controls.target.clone(), 450); if (name) toast(name);
 }
 function orbit(yaw, pitch) {
   const off = camera.position.clone().sub(controls.target).applyAxisAngle(Z, yaw);
-  off.applyAxisAngle(new THREE.Vector3().crossVectors(Z, off).normalize(), pitch);
-  camera.position.copy(controls.target).add(off); controls.update();
+  const axis = new THREE.Vector3().crossVectors(Z, off).normalize(), tilted = off.clone().applyAxisAngle(axis, pitch);
+  if (Math.abs(tilted.clone().normalize().z) < 0.999) off.copy(tilted);  // never past straight up or down
+  camera.position.copy(controls.target).add(off);
 }
-function flip() { camera.position.sub(controls.target).negate().add(controls.target); controls.update(); }
+function flip() { const p = camera.position.clone().sub(controls.target).negate().add(controls.target); flyTo(p, controls.target.clone(), 450); }
+
+// ---- trackpad and wheel: a mouse wheel zooms to the cursor; two fingers orbit (Shift: pan), a pinch zooms, as in Blender
+let padMode = "auto", padUntil = 0;
+try { padMode = localStorage.getItem("dxf2ifc-pad") || "auto"; } catch {}
+const padLike = e => e.deltaMode === 0 && (e.deltaX !== 0 || e.deltaY % 1 !== 0 || Math.abs(e.deltaY) < 16);
+renderer.domElement.addEventListener("wheel", e => {
+  if (walking || e.ctrlKey) return;  // a pinch arrives as Ctrl + wheel: the controls zoom
+  const now = performance.now(), pad = padMode === "orbit" || (padMode === "auto" && (padLike(e) || now < padUntil));
+  if (!pad) return;
+  padUntil = now + 350; e.preventDefault(); e.stopImmediatePropagation(); tween = null; usedPad = true; hints();
+  if (e.shiftKey) pan(-e.deltaX, -e.deltaY); else orbit(-e.deltaX * 0.005, -e.deltaY * 0.005);
+}, {capture: true, passive: false});
+function setPad(m) { padMode = m; try { localStorage.setItem("dxf2ifc-pad", m); } catch {} document.querySelectorAll("#padmode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pad === m)); }
+document.querySelectorAll("#padmode button").forEach(b => b.onclick = () => setPad(b.dataset.pad)); setPad(padMode);
+let usedPad = false;
+function hints() { $("mousehint").innerHTML = usedPad || padMode === "orbit" ? t("mousePad") : t("mouse"); }
+// Blender's navigation buttons: press and drag on the magnifier to zoom, on the hand to move
+document.querySelectorAll("[data-drag]").forEach(b => {
+  let last = null;
+  b.addEventListener("pointerdown", e => { last = [e.clientX, e.clientY]; b.setPointerCapture(e.pointerId); tween = null; });
+  b.addEventListener("pointermove", e => { if (!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
+    if (b.dataset.drag === "zoom") zoom(Math.exp(dy * 0.01)); else pan(dx, dy); });
+  b.addEventListener("pointerup", () => { last = null; });
+});
 
 // ---- selection: click one, Shift + click adds or removes, click empty space clears
-function afterSelect() { markOutliner(); refreshDims(); sync(); }
+function afterSelect() { markOutliner(); refreshDims(); showProps(selection); planSync(); sync(); }
 function clearSelection() {
   selection = []; picked = null; light([]); afterSelect();
-  $("el").innerHTML = '<p class="hint">Nothing selected. Click an element, Shift + click to add more, or press Next for the questions.</p>';
+  if (reviewOn && step < 0) $("el").innerHTML = `<p>${t("howTo")}</p>`;
 }
 function toggleInSelection(mesh) {
   selection = selection.includes(mesh) ? selection.filter(m => m !== mesh) : [...selection, mesh];
   picked = selection.length === 1 ? selection[0] : null; light(selection);
-  if (selection.length === 1) describe(selection[0]); else if (selection.length) summarize(selection); else return clearSelection();
+  if (reviewOn && picked) describe(picked);
   afterSelect();
-}
-const QTY = /^(-?[\d.]+) (m|m²|m³)$/;
-function summarize(ms) {
-  const types = {}, sums = {};
-  for (const m of ms) {
-    const d = m.userData, t = NOUNS[d.type] || d.type.replace("Ifc", "").toLowerCase();
-    types[t] = (types[t] || 0) + 1;
-    for (const [k, v] of d.props || []) { const q = QTY.exec(v); if (q && /area|volume|length|perimeter/i.test(k)) sums[`${k} (${q[2]})`] = (sums[`${k} (${q[2]})`] || 0) + +q[1]; }
-  }
-  $("el").innerHTML = `<h2 style="margin-top:0">${ms.length} elements selected</h2><table>`
-    + Object.entries(types).map(([t, n]) => `<tr><td>${esc(t)}</td><td>${n}</td></tr>`).join("") + "</table>"
-    + (Object.keys(sums).length ? "<h2>Totals</h2><table>" + Object.entries(sums).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.toFixed(2)}</td></tr>`).join("") + "</table>" : "")
-    + '<div class="row"><button id="s-frame">Frame</button><button id="s-iso">Isolate</button><button id="s-hide">Hide</button><button id="s-clear">Clear</button></div>'
-    + '<p class="hint">Shift + click adds or removes an element. Click empty space to clear.</p>';
-  $("s-frame").onclick = () => frame(selection); $("s-iso").onclick = isolate; $("s-hide").onclick = hideSelected; $("s-clear").onclick = clearSelection;
 }
 
 // ---- hide, isolate, show all
 const hidden = new Set();
 function hide(ms) { ms.forEach(m => { m.visible = false; hidden.add(m); }); if (selection.some(m => !m.visible)) { selection = selection.filter(m => m.visible); picked = selection.length === 1 ? selection[0] : null; light(selection); } syncOutliner(); }
-function hideSelected() { if (selection.length) { hide(selection); toast("Hidden; Alt + H shows all"); } }
-function isolate() { if (selection.length) { hide(meshes.filter(m => !selection.includes(m) && m.visible)); toast("Only the selection; Alt + H shows all"); } }
-function showAll() { hidden.forEach(m => { m.visible = true; }); hidden.clear(); for (const [k, g] of Object.entries(groups)) if (k !== "ceilings") g.visible = true; syncOutliner(); toast("Everything shown again"); }
+function hideSelected() { if (selection.length) { hide(selection); toast(t("hidden")); } }
+function isolate() { if (selection.length) { hide(meshes.filter(m => !selection.includes(m) && m.visible)); toast(t("only")); } }
+function showAll() { hidden.forEach(m => { m.visible = true; }); hidden.clear(); for (const [k, g] of Object.entries(groups)) if (k !== "ceilings") g.visible = true; syncOutliner(); toast(t("shown")); }
 
 // ---- X-ray
 let xray = false;
@@ -519,7 +797,7 @@ function toggleXray() {
     Object.assign(mat, xray ? {opacity: Math.min(u.opacity, 0.25), transparent: true, depthWrite: false} : u);
     mat.needsUpdate = true;
   }
-  updateSection(); toast(xray ? "X-ray on" : "X-ray off"); sync();  // no caps in X-ray: they would hide what it shows
+  updateSection(); toast(xray ? t("xOn") : t("xOff")); sync();  // no caps in X-ray: they would hide what it shows
 }
 
 // ---- section box: six faces, drag the round handles; Alt + B is the plan cut at 1.2 m
@@ -528,16 +806,16 @@ const secBox = box.clone().expandByScalar(0.05), planes = [0, 1, 2, 3, 4, 5].map
 let sectionOn = false;
 renderer.localClippingEnabled = true;
 const clipped = [...new Set(meshes.flatMap(m => [m.material, ...m.children.map(c => c.material)]))];
-const boxLines = new THREE.Box3Helper(secBox, 0xd81b60); boxLines.visible = false; scene.add(boxLines);
+const boxLines = new THREE.Box3Helper(secBox, 0x0171b9); boxLines.visible = false; scene.add(boxLines);
 const AXES = ["x", "y", "z"], handles = [];
 for (let i = 0; i < 6; i++) {
-  const h = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({color: 0xd81b60, depthTest: false, transparent: true, opacity: 0.85}));
+  const h = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({color: 0x0171b9, depthTest: false, transparent: true, opacity: 0.9}));
   h.renderOrder = 11; h.visible = false; h.userData = {axis: AXES[i >> 1], max: i % 2 === 1}; handles.push(h); scene.add(h);
 }
 // Filled cuts (as three.js's clipping-stencil example): per face, each solid's back faces add 1 to the stencil and its
 // front faces take 1 away, behind that face only; where the count is not 0 the face lies inside a solid, so a dark
 // cap is drawn there, trimmed by the other five faces. The stencil copies are children: hide and isolate carry over.
-const capMat = i => new THREE.MeshBasicMaterial({color: 0x3d424a, side: THREE.DoubleSide, clippingPlanes: planes.filter((_, j) => j !== i),
+const capMat = i => new THREE.MeshBasicMaterial({color: 0x2c3e50, side: THREE.DoubleSide, clippingPlanes: planes.filter((_, j) => j !== i),
   stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp,
   stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp});
 const stencilMat = (i, side, op) => new THREE.MeshBasicMaterial({side, clippingPlanes: [planes[i]], colorWrite: false, depthWrite: false, depthTest: false,
@@ -577,16 +855,16 @@ function updateSection() {
 function toggleSection(force) {
   sectionOn = force ?? !sectionOn;
   if (sectionOn && force === undefined) secBox.copy(box).expandByScalar(0.05);
-  updateSection(); toast(sectionOn ? "Section box: drag the round handles to cut" : "Section off");
+  updateSection(); toast(sectionOn ? t("secOn") : t("secOff"));
 }
+const isPlanCut = () => sectionOn && Math.abs(secBox.max.z - floorZ - 1.2) < 1e-6;
 function planCut() {  // like the 2D plan: everything above 1.2 m taken off
-  if (sectionOn && Math.abs(secBox.max.z - floorZ - 1.2) < 1e-6) return toggleSection(false);
-  secBox.copy(box).expandByScalar(0.05); secBox.max.z = floorZ + 1.2; sectionOn = true; updateSection();
-  toast("Cut at 1.20 m above the floor; Page Up / Page Down move it");
+  if (isPlanCut()) return toggleSection(false);
+  secBox.copy(box).expandByScalar(0.05); secBox.max.z = floorZ + 1.2; sectionOn = true; updateSection(); toast(t("cutOn"));
 }
-function moveCut(dz) { if (!sectionOn) planCut(); secBox.max.z = Math.max(secBox.min.z + 0.1, secBox.max.z + dz); updateSection(); toast(`Cut at ${(secBox.max.z - floorZ).toFixed(2)} m`); }
+function moveCut(dz) { if (!sectionOn) planCut(); secBox.max.z = Math.max(secBox.min.z + 0.1, secBox.max.z + dz); updateSection(); toast(t("cutAt", {h: (secBox.max.z - floorZ).toFixed(2)})); }
 let dragging = null;
-const rayAt = e => { mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera); return ray.ray; };
+const rayAt = e => { toNdc(e); ray.setFromCamera(mouse, camera); return ray.ray; };
 renderer.domElement.addEventListener("pointerdown", e => {  // capture: runs before the orbit controls
   if (!sectionOn || walking || e.button !== 0) return;
   rayAt(e); const hit = ray.intersectObjects(handles, false)[0];
@@ -611,15 +889,14 @@ const inSection = p => !sectionOn || secBox.containsPoint(p);
 let measuring = false, measurePts = [];
 const measureGroup = new THREE.Group(); scene.add(measureGroup);
 function clearMeasure() { measureGroup.clear(); measurePts = []; }
-function toggleMeasure() { measuring = !measuring; if (!measuring) clearMeasure(); toast(measuring ? "Measure: click the first point" : "Measure off"); sync(); }
+function toggleMeasure() { measuring = !measuring; if (!measuring) clearMeasure(); toast(measuring ? t("mOn") : t("mOff")); sync(); }
 function measureAt(p) {
   if (measurePts.length === 2) clearMeasure();
   measurePts.push(p.clone());
-  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({color: 0xd81b60, depthTest: false}));
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), new THREE.MeshBasicMaterial({color: 0x0171b9, depthTest: false}));
   dot.position.copy(p); dot.renderOrder = 9; measureGroup.add(dot);
-  if (measurePts.length < 2) return toast("Measure: click the second point");
-  const [a, b] = measurePts, line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]),
-    new THREE.LineBasicMaterial({color: 0xd81b60, depthTest: false}));
+  if (measurePts.length < 2) return toast(t("m2"));
+  const [a, b] = measurePts, line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({color: 0x0171b9, depthTest: false}));
   line.renderOrder = 9; measureGroup.add(line);
   const d = b.clone().sub(a);
   toast(`${d.length().toFixed(2)} m (x ${Math.abs(d.x).toFixed(2)}, y ${Math.abs(d.y).toFixed(2)}, z ${Math.abs(d.z).toFixed(2)})`, 0);
@@ -630,18 +907,19 @@ let walking = false, yaw = 0, pitch = 0, lookFrom = null, last = 0;
 const held = new Set();
 function startWalk() {
   if (camera.isOrthographicCamera) useCamera(persp);
+  tween = null;
   const dir = controls.target.clone().sub(camera.position);
   yaw = Math.atan2(dir.y, dir.x); pitch = 0; walking = true; controls.enabled = false;
   camera.position.set(controls.target.x - 2 * Math.cos(yaw), controls.target.y - 2 * Math.sin(yaw), floorZ + 1.6);
-  toast("Walk: W A S D or arrows to move, drag to look, Q / E down / up, Shift to run, Esc to stop", 6000); sync();
+  toast(t("walkOn"), 6000); sync();
 }
 function stopWalk() {
   walking = false; held.clear(); controls.enabled = true;
   controls.target.copy(camera.position).add(V3(Math.cos(yaw) * Math.cos(pitch), Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)).multiplyScalar(3));
-  controls.update(); toast("Walk off"); sync();
+  controls.update(); toast(t("walkOff")); sync();
 }
-function walkStep(t) {
-  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+function walkStep(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!walking) return;
   const f = V3(Math.cos(yaw), Math.sin(yaw), 0), r = V3(Math.sin(yaw), -Math.cos(yaw), 0), v = new THREE.Vector3();
   if (held.has("KeyW") || held.has("ArrowUp")) v.add(f); if (held.has("KeyS") || held.has("ArrowDown")) v.sub(f);
@@ -665,7 +943,7 @@ const overlay = $("labels"), tags = [], tmp = new THREE.Vector3();
 let showRooms = true, showGrid = SETUP.grid.length > 0, showDims = false;
 function tag(html, cls, pos, prio, visible) {
   const el = document.createElement("div"); el.className = "tag " + cls; el.innerHTML = html; el.hidden = true; overlay.append(el);
-  const t = {el, pos, prio, visible, w: 0, h: 0, cut: cls !== "dim"}; tags.push(t); return t;  // dimensions show through a section
+  const tg = {el, pos, prio, visible, w: 0, h: 0, cut: cls !== "dim"}; tags.push(tg); return tg;  // dimensions show through a section
 }
 const propOf = (d, re) => ((d.props || []).find(([k]) => re.test(k)) || [])[1];
 for (const m of meshes.filter(m => m.userData.kind === "rooms")) {
@@ -677,7 +955,7 @@ for (const m of meshes.filter(m => m.userData.kind === "rooms")) {
       () => showRooms && m.visible && m.parent.visible);
 }
 const gridGroup = new THREE.Group(); scene.add(gridGroup);
-const gridMat = new THREE.LineDashedMaterial({color: 0x5c6b80, dashSize: 0.6, gapSize: 0.3, transparent: true, opacity: 0.7});
+const gridMat = new THREE.LineDashedMaterial({color: 0x0171b9, dashSize: 0.6, gapSize: 0.3, transparent: true, opacity: 0.55});
 for (const g of SETUP.grid) {
   const a = V3(...g.a), b = V3(...g.b); a.z = b.z = Math.max(a.z, floorZ) + 0.02;
   const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), gridMat); line.computeLineDistances(); gridGroup.add(line);
@@ -686,7 +964,7 @@ for (const g of SETUP.grid) {
 for (const s of SETUP.storeys) tag(`<b>${esc(s.name)}</b> ${s.elevation >= 0 ? "+" : ""}${s.elevation.toFixed(2)} m`, "level",
   V3(box.min.x, box.min.y, s.elevation), 2e6, () => showGrid || !SETUP.grid.length);
 // dimensions: the element's own long and short directions (principal axes of its outline), so slanted walls measure right
-const dimGroup = new THREE.Group(), dimMat = new THREE.LineBasicMaterial({color: 0x1d5fbf, depthTest: false}), dimTags = [];
+const dimGroup = new THREE.Group(), dimMat = new THREE.LineBasicMaterial({color: 0x0171b9, depthTest: false}), dimTags = [];
 dimGroup.renderOrder = 12; scene.add(dimGroup);
 function extents(m) {
   const p = m.geometry.attributes.position.array, n = p.length / 3;
@@ -695,7 +973,7 @@ function extents(m) {
   mx /= n; my /= n;
   let xx = 0, xy = 0, yy = 0;
   for (let i = 0; i < n; i++) { const x = p[3 * i] - mx, y = p[3 * i + 1] - my; xx += x * x; xy += x * y; yy += y * y; }
-  const t = 0.5 * Math.atan2(2 * xy, xx - yy), u = [Math.cos(t), Math.sin(t)], v = [-u[1], u[0]];
+  const th = 0.5 * Math.atan2(2 * xy, xx - yy), u = [Math.cos(th), Math.sin(th)], v = [-u[1], u[0]];
   let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
   for (let i = 0; i < n; i++) { const x = p[3 * i] - mx, y = p[3 * i + 1] - my, a = x * u[0] + y * u[1], b = x * v[0] + y * v[1];
     a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
@@ -704,44 +982,43 @@ function extents(m) {
 const at = (e, a, b, z) => V3(e.mx + a * e.u[0] + b * e.v[0], e.my + a * e.u[1] + b * e.v[1], z);
 function dimLine(p, q, side, text, prio) {  // a dimension line from p to q with end ticks; side: unit offset direction for ticks
   const tick = side.clone().multiplyScalar(0.15);
-  dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(
-    [p, q, p.clone().sub(tick), p.clone().add(tick), q.clone().sub(tick), q.clone().add(tick)]), dimMat));
+  dimGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([p, q, p.clone().sub(tick), p.clone().add(tick), q.clone().sub(tick), q.clone().add(tick)]), dimMat));
   dimTags.push(tag(text, "dim", p.clone().add(q).multiplyScalar(0.5), prio, () => true));
 }
 function dimsFor(m, full) {
-  const e = extents(m), L = e.a1 - e.a0, W = e.b1 - e.b0, H = e.z1 - e.z0, z = e.z1 + 0.05, off = 0.35;
+  const e = extents(m), Ln = e.a1 - e.a0, W = e.b1 - e.b0, H = e.z1 - e.z0, z = e.z1 + 0.05, off = 0.35;
   const sideV = V3(e.v[0], e.v[1], 0), sideU = V3(e.u[0], e.u[1], 0);
-  if (L > 0.05) dimLine(at(e, e.a0, e.b1 + off, z), at(e, e.a1, e.b1 + off, z), sideV, `${L.toFixed(2)} m`, full ? 5e6 : L);
+  if (Ln > 0.05) dimLine(at(e, e.a0, e.b1 + off, z), at(e, e.a1, e.b1 + off, z), sideV, `${Ln.toFixed(2)} m`, full ? 5e6 : Ln);
   if (full && W > 0.05) dimLine(at(e, e.a1 + off, e.b0, z), at(e, e.a1 + off, e.b1, z), sideU, `${W.toFixed(2)} m`, 5e6);
   if (full && H > 0.05) dimLine(at(e, e.a1 + off, e.b1 + off, e.z0), at(e, e.a1 + off, e.b1 + off, e.z1), sideU, `h ${H.toFixed(2)} m`, 5e6);
 }
 function refreshDims() {
-  dimGroup.clear(); for (const t of dimTags.splice(0)) { t.el.remove(); tags.splice(tags.indexOf(t), 1); }
+  dimGroup.clear(); for (const tg of dimTags.splice(0)) { tg.el.remove(); tags.splice(tags.indexOf(tg), 1); }
   if (showDims) for (const m of meshes) if (m.userData.kind === "walls" && m.visible && m.parent.visible && !selection.includes(m)) dimsFor(m, false);
-  for (const m of selection.slice(0, 20)) dimsFor(m, true);
+  for (const m of selection.slice(0, 20)) if (m.userData.kind !== "rooms") dimsFor(m, true);
   tags.sort((a, b) => b.prio - a.prio);
 }
 function drawTags() {
-  const placed = [], W = innerWidth, H = innerHeight;
-  for (const t of tags) {
-    let show = t.visible() && (!t.cut || inSection(t.pos));
-    if (show) { tmp.copy(t.pos).project(camera); show = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; }
+  const placed = [], W = vw(), H = vh();
+  for (const tg of tags) {
+    let show = tg.visible() && (!tg.cut || inSection(tg.pos));
+    if (show) { tmp.copy(tg.pos).project(camera); show = tmp.z < 1 && tmp.z > -1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05; }
     if (show) {
-      if (t.el.hidden) { t.el.hidden = false; t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }
-      const x = (tmp.x + 1) / 2 * W - t.w / 2, y = (1 - tmp.y) / 2 * H - t.h / 2;
-      if (placed.some(r => x < r[2] && x + t.w > r[0] && y < r[3] && y + t.h > r[1])) show = false;  // declutter: the bigger room wins
-      else { placed.push([x - 2, y - 2, x + t.w + 2, y + t.h + 2]); t.el.style.transform = `translate(${x | 0}px,${y | 0}px)`; }
+      if (tg.el.hidden) { tg.el.hidden = false; tg.w = tg.el.offsetWidth; tg.h = tg.el.offsetHeight; }
+      const x = (tmp.x + 1) / 2 * W - tg.w / 2, y = (1 - tmp.y) / 2 * H - tg.h / 2;
+      if (placed.some(r => x < r[2] && x + tg.w > r[0] && y < r[3] && y + tg.h > r[1])) show = false;  // declutter: the bigger room wins
+      else { placed.push([x - 2, y - 2, x + tg.w + 2, y + tg.h + 2]); tg.el.style.transform = `translate(${x | 0}px,${y | 0}px)`; }
     }
-    if (!show && !t.el.hidden) t.el.hidden = true;
+    if (!show && !tg.el.hidden) tg.el.hidden = true;
   }
 }
 tags.sort((a, b) => b.prio - a.prio);
 
-// ---- hover: a short tag at the cursor with what the element is and its main sizes
+// ---- hover: a card at the cursor with everything the drawing says about the element
 const tip = $("tip");
 let hovered = null, hoverEvent = null;
 renderer.domElement.addEventListener("pointermove", e => { hoverEvent = e.buttons || walking || dragging ? null : e; if (!hoverEvent) tip.hidden = true; });
-renderer.domElement.addEventListener("pointerleave", () => { hoverEvent = null; tip.hidden = true; });
+renderer.domElement.addEventListener("pointerleave", () => { hoverEvent = null; tip.hidden = true; if (hovered && !lit.includes(hovered)) hovered.material.emissive.setHex(0); hovered = null; });
 function hover() {
   const e = hoverEvent; hoverEvent = null;
   if (!e) return;
@@ -749,41 +1026,44 @@ function hover() {
   if (hovered && hovered !== mesh && !lit.includes(hovered)) hovered.material.emissive.setHex(0);
   hovered = mesh;
   if (!mesh) { tip.hidden = true; return; }
-  if (!lit.includes(mesh)) mesh.material.emissive.setHex(0x16325c);
-  const d = mesh.userData, sizes = (d.props || []).filter(([, v]) => QTY.test(v)).slice(0, 3);
-  tip.innerHTML = `<b>${esc(label(d))}</b><br>${esc(d.type)}${d.material ? " · " + esc(d.material) : ""}`
-    + sizes.map(([k, v]) => `<br>${esc(k)}: ${esc(v)}`).join("");
+  if (!lit.includes(mesh)) mesh.material.emissive.setHex(0x0a3a5c);
+  const d = mesh.userData, sizes = (d.props || []).filter(([, v]) => QTY.test(v)).slice(0, 6);
+  const rows = [[t("material"), d.material], [t("layer"), d.layer], [t("confidence"), lvl(d), true], [t("printed"), d.printed_area ? d.printed_area + " m²" : ""], ...sizes];
+  tip.innerHTML = `<b>${esc(label(d))}</b><div class="sub">${esc(d.type)}${d.storey ? " · " + esc(d.storey) : ""}</div>` + rowsHtml(rows);
   tip.hidden = false;
-  tip.style.transform = `translate(${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px,${Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8)}px)`;
+  tip.style.transform = `translate(${Math.min(e.clientX + 16, innerWidth - tip.offsetWidth - 10)}px,${Math.min(e.clientY + 18, innerHeight - tip.offsetHeight - 36)}px)`;
 }
 
 // ---- outliner: storey, kind of element, element; the box shows or hides, the name selects (Shift adds)
 const tree = $("outliner"), rowOf = new Map(), kindBoxes = [];
 const byStorey = {};
 for (const m of meshes) ((byStorey[m.userData.storey || "Model"] ||= {})[m.userData.kind] ||= []).push(m);
-const shownOf = ms => ms.some(m => m.visible && m.parent.visible);
 function setShown(ms, on) { ms.forEach(m => { m.visible = on; if (on) { m.parent.visible = true; hidden.delete(m); } else hidden.add(m); }); syncOutliner(); }
 function itemRow(m) {
   const row = document.createElement("div"), d = m.userData; row.className = "it";
-  row.innerHTML = `<input type="checkbox" aria-label="Show ${esc(label(d))}"><button type="button">${esc(label(d))}</button>`;
+  row.innerHTML = `<input type="checkbox" aria-label="${esc(label(d))}"><button type="button">${esc(label(d))}</button>`;
   row.firstChild.checked = m.visible && m.parent.visible;
   row.firstChild.onchange = e => setShown([m], e.target.checked);
   row.lastChild.onclick = e => e.shiftKey ? toggleInSelection(m) : select(d.id, true);
   rowOf.set(m, row); return row;
 }
-for (const [storey, kinds] of Object.entries(byStorey)) {
-  const st = document.createElement("details"); st.open = true;
-  const all = Object.values(kinds).flat();
-  st.innerHTML = `<summary><input type="checkbox" aria-label="Show storey ${esc(storey)}"> ${esc(storey)} <span class="hint">(${all.length})</span></summary>`;
-  const stBox = st.querySelector("input"); stBox.onchange = e => setShown(all, e.target.checked); kindBoxes.push([stBox, all]);
-  for (const [kind, ms] of Object.entries(kinds).sort()) {
-    const kd = document.createElement("details"); kd.className = "kind";
-    kd.innerHTML = `<summary><input type="checkbox" aria-label="Show ${esc(kind)}"> <span class="sw" style="background:${TYPE_COLOURS[kind] || "#9aa0a6"}"></span>${esc(kind)} <span class="hint">(${ms.length})</span></summary><div></div>`;
-    const kBox = kd.querySelector("input"); kBox.onchange = e => setShown(ms, e.target.checked); kindBoxes.push([kBox, ms]);
-    kd.ontoggle = () => { const list = kd.lastChild; if (kd.open && !list.childElementCount) { ms.forEach(m => list.append(itemRow(m))); markOutliner(false); } };
-    kd.dataset.kind = kind; st.append(kd);
+function buildOutliner() {
+  tree.innerHTML = ""; rowOf.clear(); kindBoxes.length = 0;
+  for (const [storey, kinds] of Object.entries(byStorey)) {
+    const st = document.createElement("details"); st.open = true;
+    const all = Object.values(kinds).flat();
+    st.innerHTML = `<summary><input type="checkbox" aria-label="${esc(storey)}"> ${esc(storey)} <span class="n">${all.length}</span></summary>`;
+    const stBox = st.querySelector("input"); stBox.onchange = e => setShown(all, e.target.checked); kindBoxes.push([stBox, all]);
+    for (const [kind, ms] of Object.entries(kinds).sort()) {
+      const kd = document.createElement("details"); kd.className = "kind";
+      kd.innerHTML = `<summary><input type="checkbox" aria-label="${esc(kindName(kind))}"><span class="sw" style="background:${TYPE_COLOURS[kind] || "#9aa0a6"}"></span>${esc(kindName(kind))} <span class="n">${ms.length}</span></summary><div></div>`;
+      const kBox = kd.querySelector("input"); kBox.onchange = e => setShown(ms, e.target.checked); kindBoxes.push([kBox, ms]);
+      kd.ontoggle = () => { const list = kd.lastChild; if (kd.open && !list.childElementCount) { ms.forEach(m => list.append(itemRow(m))); markOutliner(false); } };
+      kd.dataset.kind = kind; kd.dataset.storey = storey; st.append(kd);
+    }
+    tree.append(st);
   }
-  tree.append(st);
+  syncOutliner();
 }
 function syncOutliner() {
   for (const [b, ms] of kindBoxes) { const on = ms.filter(m => m.visible && m.parent.visible).length; b.checked = on > 0; b.indeterminate = on > 0 && on < ms.length; }
@@ -794,10 +1074,10 @@ function markOutliner(reveal = true) {
   tree.querySelectorAll(".it.on").forEach(r => r.classList.remove("on"));
   for (const m of selection) {
     if (!rowOf.get(m) && reveal && selection.length === 1) {
-      const kd = [...tree.querySelectorAll("details.kind")].find(k => k.dataset.kind === m.userData.kind && k.parentElement.querySelector("summary").textContent.includes(m.userData.storey || "Model"));
+      const kd = [...tree.querySelectorAll("details.kind")].find(k => k.dataset.kind === m.userData.kind && k.dataset.storey === (m.userData.storey || "Model"));
       if (kd) { kd.open = true; kd.ontoggle(); }
     }
-    const row = rowOf.get(m); if (row) { row.classList.add("on"); if (reveal && selection.length === 1) row.scrollIntoView({block: "nearest"}); }
+    const row = rowOf.get(m); if (row) { row.classList.add("on"); if (reveal && selection.length === 1) row.scrollIntoView({block: "nearest", behavior: "smooth"}); }
   }
 }
 $("find").oninput = e => {  // search by name: a flat list of matches instead of the tree
@@ -806,30 +1086,95 @@ $("find").oninput = e => {  // search by name: a flat list of matches instead of
   if (!q) return;
   const hits = meshes.filter(m => label(m.userData).toLowerCase().includes(q) || (m.userData.long_name || "").toLowerCase().includes(q)).slice(0, 200);
   hits.forEach(m => { const row = itemRow(m); rowOf.delete(m); out.append(row); });
-  if (!hits.length) out.innerHTML = '<p class="hint">No element with that name.</p>';
+  if (!hits.length) out.innerHTML = '<p class="hint">—</p>';
 };
-syncOutliner();
 
-// ---- toolbar and axis gizmo: everything the keys do, with the mouse
+// ---- 2D plan pop-up: the selection is outlined on the plan and the plan zooms to it
+const plan = $("planimg"), B = SETUP.planBounds, stage = $("stage"), inner = $("planinner");
+let pz = {s: 1, x: 0, y: 0}, planOpen = false;
+const pw = () => plan.naturalWidth, ph = () => plan.naturalHeight;
+const toPx = (x, y) => [(x - B[0]) / (B[2] - B[0]) * pw(), (B[3] - y) / (B[3] - B[1]) * ph()];
+const toModel = (px, py) => [B[0] + px / pw() * (B[2] - B[0]), B[3] - py / ph() * (B[3] - B[1])];
+function placePlan(ease) { inner.classList.toggle("ease", !!ease); inner.style.transform = `translate(${pz.x}px,${pz.y}px) scale(${pz.s})`;
+  document.querySelectorAll(".mark").forEach(m => { m.style.borderWidth = 3 / pz.s + "px"; }); }
+function fitRect(x0, y0, x1, y1, pad = 1.15, ease = true) {
+  const W = stage.clientWidth, H = stage.clientHeight, w = Math.max(x1 - x0, 1), h = Math.max(y1 - y0, 1);
+  const fitAll = Math.min(W / pw(), H / ph()) * 0.96;
+  pz.s = Math.max(fitAll, Math.min(W / (w * pad), H / (h * pad), fitAll * 14));
+  pz.x = W / 2 - (x0 + x1) / 2 * pz.s; pz.y = H / 2 - (y0 + y1) / 2 * pz.s; placePlan(ease);
+}
+const planWhole = (ease = true) => fitRect(0, 0, pw(), ph(), 1.04, ease);
+function selRect() {  // the selection's footprint on the plan, in picture pixels
+  if (!selection.length) return null;
+  const b = new THREE.Box3(); selection.forEach(m => b.expandByObject(m));
+  const [x0, y1] = toPx(b.min.x, b.min.y), [x1, y0] = toPx(b.max.x, b.max.y);
+  const min = 8 * pw() / (B[2] - B[0]), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0, min) / 2, h = Math.max(y1 - y0, min) / 2;  // at least 8 m around it
+  return [cx - w, cy - h, cx + w, cy + h];
+}
+function planSync(zoomIn = false) {
+  if (!plan || !B) return;
+  $("marks").innerHTML = selection.slice(0, 60).map(m => { const b = new THREE.Box3().setFromObject(m), [x0, y1] = toPx(b.min.x, b.min.y), [x1, y0] = toPx(b.max.x, b.max.y);
+    return `<div class="mark" style="left:${x0}px;top:${y0}px;width:${Math.max(x1 - x0, 3)}px;height:${Math.max(y1 - y0, 3)}px"></div>`; }).join("");
+  $("planwhat").textContent = selection.length === 1 ? label(selection[0].userData) : selection.length ? `${selection.length} ${t("selected")}` : "";
+  if (planOpen && zoomIn) { const r = selRect(); if (r) fitRect(...r, 1.6); }
+  placePlan(false);
+}
+function openPlan(on) {
+  planOpen = on; $("planmodal").classList.toggle("open", on);
+  if (on) { const go = () => { planWhole(false); requestAnimationFrame(() => { const r = selRect(); if (r) fitRect(...r, 1.6); planSync(); }); };
+    plan.complete ? go() : plan.addEventListener("load", go, {once: true}); $("planclose").focus(); }
+  else $("plantab").focus();
+}
+if (plan && B) {
+  $("plantab").onclick = () => openPlan(true); $("planclose").onclick = () => openPlan(false);
+  $("planmodal").onclick = e => { if (e.target.id === "planmodal") openPlan(false); };
+  $("planfit").onclick = () => planWhole(); $("plansel").onclick = () => { const r = selRect(); if (r) fitRect(...r, 1.6); else toast(t("noPlanSel")); };
+  stage.addEventListener("wheel", e => {  // zoom at the pointer; a pinch arrives with Ctrl
+    e.preventDefault(); const r = stage.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (!e.ctrlKey && padLike(e) && e.deltaX) { pz.x -= e.deltaX; pz.y -= e.deltaY; return placePlan(false); }
+    const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), s = Math.min(Math.max(pz.s * k, 0.05), 40);
+    pz.x = mx - (mx - pz.x) * s / pz.s; pz.y = my - (my - pz.y) * s / pz.s; pz.s = s; placePlan(false);
+  }, {passive: false});
+  let pd = null;
+  stage.addEventListener("pointerdown", e => { pd = {x: e.clientX, y: e.clientY, ox: pz.x, oy: pz.y, moved: false}; stage.setPointerCapture(e.pointerId); stage.classList.add("drag"); });
+  stage.addEventListener("pointermove", e => { if (!pd) return; const dx = e.clientX - pd.x, dy = e.clientY - pd.y; if (Math.hypot(dx, dy) > 4) pd.moved = true;
+    pz.x = pd.ox + dx; pz.y = pd.oy + dy; placePlan(false); });
+  stage.addEventListener("pointerup", e => {
+    stage.classList.remove("drag"); if (!pd) return; const click = !pd.moved; pd = null; if (!click) return;
+    const r = stage.getBoundingClientRect(), [x, y] = toModel((e.clientX - r.left - pz.x) / pz.s, (e.clientY - r.top - pz.y) / pz.s);
+    ray.set(V3(x, y, box.max.z + 5), V3(0, 0, -1));  // what is under that point of the plan, from above
+    const hits = ray.intersectObjects(meshes.filter(m => m.parent.visible && m.visible)), kindOf = h => h.object.userData.kind;
+    const hit = hits.find(h => !["rooms", "slabs", "ceilings"].includes(kindOf(h))) || hits.find(h => kindOf(h) === "rooms") || hits[0];  // seen from above: the room, not the floor under it
+    if (hit) { select(hit.object.userData.id, true); planSync(); }
+  });
+} else $("plantab").hidden = true;
+
+// ---------------------------------------------------------------- toolbar, gizmo, keys
 const ACTS = {
-  measure: toggleMeasure, section: () => toggleSection(), plancut: planCut, walk: () => walking ? stopWalk() : startWalk(),
-  top: () => view(0, 0, 1, "Top"), front: () => view(0, -1, 0, "Front"), right: () => view(1, 0, 0, "Right"),
-  iso: () => view(0.6, -0.85, 0.75, "3D view"), ortho: toggleOrtho, fit: () => { if (walking) stopWalk(); fit(); },
+  select: () => { if (measuring) toggleMeasure(); if (walking) stopWalk(); }, measure: toggleMeasure, section: () => toggleSection(), plancut: planCut,
+  walk: () => walking ? stopWalk() : startWalk(), top: () => view(0, 0, 1, t("top")), front: () => view(0, -1, 0, t("front")), right: () => view(1, 0, 0, t("right")),
+  iso: () => view(0.6, -0.85, 0.75, "3D"), ortho: toggleOrtho, fit: () => { if (walking) stopWalk(); fit(); },
   frame: () => selection.length ? frame(selection) : fit(), hide: hideSelected, isolate, showall: showAll, xray: toggleXray,
   rooms: () => { showRooms = !showRooms; sync(); }, dims: () => { showDims = !showDims; refreshDims(); sync(); },
   grid: () => { showGrid = !showGrid; gridGroup.visible = showGrid; sync(); }, help: () => { $("help").hidden = !$("help").hidden; },
+  sensors: () => { sensorsOn = !sensorsOn; if (sensorsOn && groups.rooms) groups.rooms.visible = true; paint(); showProps(selection); sync(); },
+  side: () => { document.body.classList.toggle("noside"); setTimeout(resize, 360); },
 };
-const STATE = {measure: () => measuring, section: () => sectionOn, walk: () => walking, ortho: () => camera.isOrthographicCamera,
-  xray: () => xray, rooms: () => showRooms, dims: () => showDims, grid: () => showGrid};
-document.querySelectorAll("#toolbar [data-act]").forEach(b => { b.onclick = () => { ACTS[b.dataset.act](); b.blur(); }; });
-$("toolbar").querySelector('[data-act="grid"]').hidden = !SETUP.grid.length;
+const STATE = {select: () => !measuring && !walking, measure: () => measuring, section: () => sectionOn && !isPlanCut(), plancut: isPlanCut, walk: () => walking,
+  ortho: () => camera.isOrthographicCamera, xray: () => xray, rooms: () => showRooms, dims: () => showDims, grid: () => showGrid, sensors: () => sensorsOn};
+document.querySelectorAll("[data-act]").forEach(b => { b.addEventListener("click", () => { ACTS[b.dataset.act](); b.blur(); }); });
+document.querySelectorAll('[data-act="grid"]').forEach(b => { b.hidden = !SETUP.grid.length; });
+if (!groups.rooms) document.querySelector('[data-act="sensors"]').hidden = true;
 gridGroup.visible = showGrid;
-function sync() { document.querySelectorAll("#toolbar [data-act]").forEach(b => { if (STATE[b.dataset.act]) b.setAttribute("aria-pressed", STATE[b.dataset.act]()); }); }
-const gizmo = $("gizmo"), GZ = [["X", V3(1, 0, 0), "#d33f49"], ["Y", V3(0, 1, 0), "#5c9e31"], ["Z", V3(0, 0, 1), "#2f6fd6"]];
-gizmo.innerHTML = '<circle cx="45" cy="45" r="43" class="bg"/>' + GZ.flatMap(([n, , c]) => [
-  `<line data-n="${n}" stroke="${c}" stroke-width="2.5" x1="45" y1="45"/>`,
-  `<g data-n="${n}" data-s="1" role="button" tabindex="0" aria-label="View from +${n}"><circle r="9" fill="${c}"/><text text-anchor="middle" dy="4" fill="#fff">${n}</text></g>`,
-  `<g data-n="${n}" data-s="-1" role="button" tabindex="0" aria-label="View from -${n}"><circle r="7" fill="#fff" stroke="${c}" stroke-width="2"/></g>`]).join("");
+function sync() {
+  document.querySelectorAll("[data-act]").forEach(b => { if (STATE[b.dataset.act]) b.setAttribute("aria-pressed", STATE[b.dataset.act]()); });
+  $("counts").textContent = `${meshes.length} ${t("elements").toLowerCase()} · ${selection.length ? selection.length + " " + t("selected") : (camera.isOrthographicCamera ? t("ortho") : t("persp"))}`;
+}
+const gizmo = $("gizmo"), GZ = [["X", V3(1, 0, 0), "#d33f49"], ["Y", V3(0, 1, 0), "#4f9a2f"], ["Z", V3(0, 0, 1), "#0171b9"]];
+gizmo.innerHTML = '<circle cx="48" cy="48" r="46" class="bg"/>' + GZ.flatMap(([n, , c]) => [
+  `<line data-n="${n}" stroke="${c}" stroke-width="2.5" stroke-linecap="round" x1="48" y1="48"/>`,
+  `<g data-n="${n}" data-s="1" role="button" tabindex="0" aria-label="+${n}"><circle r="10" fill="${c}"/><text text-anchor="middle" dy="4" fill="#fff">${n}</text></g>`,
+  `<g data-n="${n}" data-s="-1" role="button" tabindex="0" aria-label="-${n}"><circle r="7.5" fill="#fff" stroke="${c}" stroke-width="2"/></g>`]).join("");
 gizmo.querySelectorAll("g").forEach(g => {
   const go = () => { const a = GZ.find(x => x[0] === g.dataset.n)[1].clone().multiplyScalar(+g.dataset.s); view(a.x, a.y, a.z, `${g.dataset.s > 0 ? "+" : "-"}${g.dataset.n}`); };
   g.onclick = go; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
@@ -839,61 +1184,60 @@ function drawGizmo() {
   inv.copy(camera.quaternion).invert();
   const order = [];
   for (const [n, a] of GZ) for (const s of [1, -1]) {
-    const p = a.clone().multiplyScalar(s).applyQuaternion(inv), x = 45 + p.x * 30, y = 45 - p.y * 30;
+    const p = a.clone().multiplyScalar(s).applyQuaternion(inv), x = 48 + p.x * 32, y = 48 - p.y * 32;
     const g = gizmo.querySelector(`g[data-n="${n}"][data-s="${s}"]`); g.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`); order.push([p.z, g]);
     if (s > 0) { const l = gizmo.querySelector(`line[data-n="${n}"]`); l.setAttribute("x2", x.toFixed(1)); l.setAttribute("y2", y.toFixed(1)); }
   }
   order.sort((a, b) => a[0] - b[0]).forEach(([, g]) => gizmo.append(g));  // nearer drawn last, on top
 }
-
-// ---- keys (as in Blender; press ? for the list)
+controls.listenToKeyEvents(window);
 addEventListener("keydown", e => {
   if (e.target.closest("input,select,textarea") || e.ctrlKey || e.metaKey) return;
-  if (walking) {
-    if (e.key === "Escape" || e.code === "Backquote") stopWalk(); else held.add(e.code);
-    return e.preventDefault();
-  }
+  if (walking) { if (e.key === "Escape" || e.code === "Backquote") stopWalk(); else held.add(e.code); return e.preventDefault(); }
+  if (planOpen && (e.key === "Escape" || e.key === "Tab")) { openPlan(false); return e.preventDefault(); }
   const digit = (e.code.match(/^(?:Numpad|Digit)(\d)$/) || [])[1], alt = e.altKey, k = e.key;
-  const act = digit === "1" ? () => alt ? view(0, 1, 0, "Back") : view(0, -1, 0, "Front")
-    : digit === "3" ? () => alt ? view(-1, 0, 0, "Left") : view(1, 0, 0, "Right")
-    : digit === "7" ? () => alt ? view(0, 0, -1, "Bottom") : view(0, 0, 1, "Top")
+  const act = digit === "1" ? () => alt ? view(0, 1, 0, t("back")) : view(0, -1, 0, t("front"))
+    : digit === "3" ? () => alt ? view(-1, 0, 0, t("left")) : view(1, 0, 0, t("right"))
+    : digit === "7" ? () => alt ? view(0, 0, -1, t("bottom")) : view(0, 0, 1, t("top"))
     : digit === "5" ? toggleOrtho : digit === "9" ? flip
     : digit === "4" ? () => orbit(-Math.PI / 12, 0) : digit === "6" ? () => orbit(Math.PI / 12, 0)
     : digit === "8" ? () => orbit(0, -Math.PI / 12) : digit === "2" ? () => orbit(0, Math.PI / 12)
     : digit === "0" || k === "Home" ? fit
     : (k === "f" || k === "F" || e.code === "NumpadDecimal") ? ACTS.frame
+    : k === "+" || k === "=" ? () => zoom(0.8) : k === "-" ? () => zoom(1.25)
     : (e.code === "Backquote" && e.shiftKey) || k === "~" ? startWalk
-    : (e.code === "KeyH" && alt) ? showAll
-    : (e.code === "KeyH" && e.shiftKey) ? isolate
-    : e.code === "KeyH" ? hideSelected
-    : (e.code === "KeyA" && alt) ? clearSelection
-    : (e.code === "KeyZ" && alt) ? toggleXray
-    : (e.code === "KeyB" && alt) ? planCut
-    : (e.code === "KeyB" && e.shiftKey) ? () => toggleSection()
+    : (e.code === "KeyH" && alt) ? showAll : (e.code === "KeyH" && e.shiftKey) ? isolate : e.code === "KeyH" ? hideSelected
+    : (e.code === "KeyA" && alt) ? clearSelection : (e.code === "KeyZ" && alt) ? toggleXray
+    : (e.code === "KeyB" && alt) ? planCut : (e.code === "KeyB" && e.shiftKey) ? () => toggleSection()
     : k === "PageUp" ? () => moveCut(0.25) : k === "PageDown" ? () => moveCut(-0.25)
-    : e.code === "KeyM" ? toggleMeasure
+    : e.code === "KeyM" ? toggleMeasure : e.code === "KeyN" ? ACTS.side
     : e.code === "KeyL" ? ACTS.rooms : e.code === "KeyD" ? ACTS.dims : e.code === "KeyG" ? ACTS.grid
+    : e.code === "KeyJ" && reviewOn ? () => stepThrough(1) : e.code === "KeyK" && reviewOn ? () => stepThrough(-1)
+    : k === "Tab" && plan && B ? () => openPlan(true)
     : k === "Escape" ? () => { measuring = false; clearMeasure(); $("toast").hidden = true; $("help").hidden = true; sync(); }
     : k === "?" ? ACTS.help : null;
   if (act) { act(); e.preventDefault(); }
 });
-const plan = $("planimg");
-if (plan) plan.onclick = () => $("planbox").classList.toggle("big"); else $("planbox").hidden = true;
-window.viewer = { select, meshes, camera, controls, THREE, view, handles, secBox, toggleSection };  // for scripted views and screenshots
+$("help").onclick = e => { if (e.target.id === "help") $("help").hidden = true; };
+$("lang").onchange = e => { lang = e.target.value; try { localStorage.setItem("dxf2ifc-lang", lang); } catch {} applyLang(); paint(); buildOutliner(); showProps(selection); hints(); sync(); rstatus();
+  if (reviewOn) { if (picked) describe(picked); else if (step < 0) $("el").innerHTML = `<p>${t("howTo")}</p>`; } };
+window.viewer = { select, meshes, camera: () => camera, controls, THREE, view, handles, secBox, toggleSection, openPlan, setReview };  // for scripted views and screenshots
 const fromHash = () => location.hash.length > 1 && select(decodeURIComponent(location.hash.slice(1)));
-addEventListener("hashchange", fromHash); fromHash();
-addEventListener("resize", () => {
-  persp.aspect = innerWidth / innerHeight; persp.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+function resize() {
+  persp.aspect = vw() / vh(); persp.updateProjectionMatrix(); renderer.setSize(vw(), vh());
   if (camera.isOrthographicCamera) { const h = camera.top; camera.left = -h * persp.aspect; camera.right = h * persp.aspect; camera.updateProjectionMatrix(); }
-});
-updateSection(); sync();
-// The selected element blinks in bright yellow about once a second (well under 3 flashes a second, safe
-// for photosensitive viewers); with "reduce motion" set in the system it stays lit instead.
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-renderer.setAnimationLoop(t => {
-  walkStep(t); hover();
-  const k = still.matches ? 0.8 : 0.45 + 0.45 * Math.sin(t / 160);
-  for (const m of lit) m.material.emissive.setRGB(k, 0.85 * k, 0);
+  if (planOpen) planSync();
+}
+addEventListener("resize", resize);
+if (innerWidth < 900) { document.body.classList.add("noside"); resize(); }
+buildOutliner(); overview(); hints(); updateSection(); sync();
+addEventListener("hashchange", fromHash); fromHash();
+// The selected element blinks in SECO blue about once a second (well under 3 flashes a second, safe for
+// photosensitive viewers); with "reduce motion" set in the system it stays lit instead.
+renderer.setAnimationLoop(now => {
+  walkStep(now); stepTween(now); if (!walking) controls.update(); hover();
+  const k = still.matches ? 0.75 : 0.4 + 0.4 * Math.sin(now / 170);
+  for (const m of lit) m.material.emissive.setRGB(0.02 * k, 0.34 * k, 0.75 * k);
   if (sectionOn) { const s = camera.isOrthographicCamera ? (camera.top - camera.bottom) / camera.zoom * 0.008 : 0.008;
     for (const h of handles) h.scale.setScalar(camera.isOrthographicCamera ? s : Math.max(0.08, h.position.distanceTo(camera.position) * s)); }
   renderer.render(scene, camera); drawTags(); drawGizmo();

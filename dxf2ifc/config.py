@@ -264,6 +264,7 @@ R12_MAX_SECONDS = 60  # one run on a laptop
 REVIEW_PLAN_MARGIN = 2.0  # m of drawing shown around the building on the full plan
 REVIEW_CROP_MARGIN = 2.0  # m shown around a flagged element
 REVIEW_CROP_PX = 400  # size of a crop
+VIEWER_PLAN_PX = 2400  # longest side of the 2D plan in the 3D view: sharp enough to zoom into one room
 REVIEW_MAX_CROPS = 40  # further items are listed without a picture
 REVIEW_MAX_UNUSED_TEXT = 50  # unused texts listed on the page
 MAX_WALL_CANDIDATES = 60_000  # more wall-layer lines than this is refused (hatching, detail sheets)

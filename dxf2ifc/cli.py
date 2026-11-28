@@ -39,8 +39,10 @@ def convert(dxf_path, out_dir, elevation=None, height=None, bbox=None, project=N
     checks = check([plan], out_dir / "model.ifc", runtime_s=plan["stats"]["runtime_s"], errors=errors)
     write_review(plan, checks, out_dir / "review.html", drawing=drawing, ifc_path=out_dir / "model.ifc")
     notes, general = viewer_notes(plan, out_dir / "model.ifc")
+    bounds = []
+    big_plan = plan_image(plan, drawing=drawing, size=config.VIEWER_PLAN_PX, bounds=bounds, neutral=True)
     write_viewer(out_dir / "model.ifc", out_dir / "viewer.html", title=plan["source"]["file"],
-                 plan_png=plan_image(plan, drawing=drawing), notes=notes, general=general)
+                 plan_png=big_plan, plan_bounds=bounds, notes=notes, general=general)
     write_compare(out_dir / "compare.html", plan["source"]["file"])
     (out_dir / "plan.json").write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
     (out_dir / "roles.json").write_text(json.dumps(roles, indent=1, ensure_ascii=False), encoding="utf-8")

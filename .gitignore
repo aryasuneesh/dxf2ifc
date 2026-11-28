@@ -9,3 +9,6 @@ __pycache__/
 .pytest_cache/
 tests/out/
 docs/results.md
+!examples/*.dxf
+*.egg-info/
+build/

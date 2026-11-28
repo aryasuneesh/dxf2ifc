@@ -132,8 +132,12 @@ def test_try_it_page(tmp_path):
         cards = json.loads(urllib.request.urlopen(base + "/api/runs", timeout=30).read())
         assert [c["file"] for c in cards] == ["house.dxf"] and cards[0]["walls"] == 5 and cards[0]["thumb"]
         assert urllib.request.urlopen(f"{base}/out/1/plan.png", timeout=30).read().startswith(b"\x89PNG")
+        import shutil  # a folder made with `run --out web/my-plan` is listed after the uploads
+        shutil.copytree(tmp_path / "web" / "1", tmp_path / "web" / "my-plan")
+        assert [c["id"] for c in json.loads(urllib.request.urlopen(base + "/api/runs", timeout=30).read())] == ["1", "my-plan"]
+        assert b"TO BE VERIFIED" in urllib.request.urlopen(f"{base}/out/my-plan/review.html", timeout=30).read()
 
-        for bad in ("/out/1/house.dxf", "/out/../cli.py", "/out/1/../../x", "/nothing"):
+        for bad in ("/out/1/house.dxf", "/out/../cli.py", "/out/1/../../x", "/out/.git/config", "/out/..%2F/plan.json", "/nothing"):
             with pytest.raises(urllib.error.HTTPError) as error:
                 urllib.request.urlopen(base + bad, timeout=30)
             assert error.value.code == 404

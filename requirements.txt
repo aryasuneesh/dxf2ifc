@@ -4,4 +4,3 @@ shapely
 numpy
 opencv-python-headless
 matplotlib
-pytest

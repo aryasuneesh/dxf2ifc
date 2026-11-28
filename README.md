@@ -58,20 +58,35 @@ dxf2ifc does the redrawing in seconds and is honest about it. It never guesses s
 
 ## Quick start
 
-**Requirements:** Python 3.10 or newer. Built and tested on Windows with Python 3.13 and 3.14.
+**Requirements:** Python 3.10 or newer, on Windows, macOS or Linux. Built and tested with Python 3.13 and 3.14.
+
+### Install
 
 ```bash
+pip install git+https://github.com/aryasuneesh/dxf2ifc.git
+```
+
+This installs the `dxf2ifc` command. To work on the code instead:
+
+```bash
+git clone https://github.com/aryasuneesh/dxf2ifc.git
+cd dxf2ifc
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\activate            # macOS / Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q                           # 171 tests, about 30 s
 ```
 
-### In the browser
+### Try it in two commands
+
+Two sample drawings come with the repository (a two-room office and a five-room flat, both synthetic):
 
 ```bash
-.venv\Scripts\python -m dxf2ifc serve
+dxf2ifc run examples/flat.dxf --out out/web/flat
+dxf2ifc serve
 ```
 
-Open http://127.0.0.1:8000 and drop one or more DXF files on the page. Each plan is converted on your computer and appears as a card with its 3D view, review page, side-by-side view and both IFC files. The page is in English, French and German.
+Open http://127.0.0.1:8000. The flat is there as a card; drop your own DXF files on the page to convert more. Each plan is converted on your computer and gets its 3D view, review page, side-by-side view and both IFC files. The page is in English, French and German.
 
 <img src="docs/img/home.jpg" alt="The home page: a drop zone for DXF files and one card per converted plan with its counts, checks and buttons" width="860">
 
@@ -87,7 +102,7 @@ The same image converts files without the page: `docker run -v "$PWD:/work" dxf2
 ### From the command line
 
 ```bash
-.venv\Scripts\python -m dxf2ifc run plan.dxf --out out\plan
+dxf2ifc run plan.dxf --out out/plan
 ```
 
 | Output | What it is |
@@ -105,7 +120,7 @@ Useful options: `--elevation 7.48` and `--height 3.13` set the storey level and 
 ### Several storeys
 
 ```bash
-.venv\Scripts\python -m dxf2ifc merge out\level1\plan.json out\level2\plan.json --out out\building.ifc
+dxf2ifc merge out/level1/plan.json out/level2/plan.json --out out/building.ifc
 ```
 
 Storeys are stacked into one building, with a flat roof over the top storey marked as an assumption.
@@ -233,7 +248,7 @@ Press **?** in the viewer for the full key list. The toolbar does the same with 
 | `share-pack <plans>... --offline` | Package converted plans and the converter as one folder to send |
 | `feedback <files>` | Sum up the review answers |
 
-All commands run as `python -m dxf2ifc <command>`; add `--help` to any of them for its options.
+All commands run as `dxf2ifc <command>` (or `python -m dxf2ifc <command>`); add `--help` to any of them for its options.
 
 ## Optional: a language model for unknown layers
 
@@ -268,16 +283,11 @@ dxf2ifc/
 │   ├── share.py          packaging for sharing
 │   ├── cli.py            command line and local web server
 │   └── config.py         every threshold, with its reason
+├── examples/             two synthetic DXF drawings to try
 ├── tests/                171 tests on synthetic drawings
 ├── Dockerfile            the converter and its page in one container
 └── docs/
     └── BACKEND.md        deployment plan: Azure or Databricks, phases, cost, data storage
-```
-
-Run the tests with:
-
-```bash
-.venv\Scripts\python -m pytest -q
 ```
 
 The tests generate their own drawings (`tests/fixtures.py`), so no real plan is needed.

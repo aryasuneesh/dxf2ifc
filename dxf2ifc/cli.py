@@ -122,6 +122,7 @@ def make_server(root, port=8000, host="127.0.0.1") -> ThreadingHTTPServer:
     root = Path(root)
     lock = threading.Lock()
     runs = lambda: sorted((d for d in root.glob("*") if d.is_dir() and d.name.isdigit()), key=lambda d: int(d.name))
+    named = lambda: sorted(d for d in root.glob("*") if d.is_dir() and not d.name.isdigit())  # plans converted with `run --out`
 
     class Handler(BaseHTTPRequestHandler):
         def reply(self, status, body, kind):
@@ -133,11 +134,11 @@ def make_server(root, port=8000, host="127.0.0.1") -> ThreadingHTTPServer:
 
         def do_GET(self):
             path = urlparse(self.path).path
-            match = re.fullmatch(r"/out/(\d+)/([a-z.]+)", path)
+            match = re.fullmatch(r"/out/([\w-][\w.-]*)/([a-z0-9_.]+)", path)  # no slash, no leading dot: stays in root
             if path == "/":
                 self.reply(200, home_page().replace("__ROOT__", html.escape(str(root.resolve()))).encode("utf-8"), "text/html; charset=utf-8")
             elif path == "/api/runs":  # newest first
-                cards = [c for c in map(run_card, reversed(runs())) if c]
+                cards = [c for c in map(run_card, [*reversed(runs()), *named()]) if c]
                 self.reply(200, json.dumps(cards, ensure_ascii=False).encode("utf-8"), "application/json")
             elif match and match.group(2) in SERVED and (root / match.group(1) / match.group(2)).is_file():
                 self.reply(200, (root / match.group(1) / match.group(2)).read_bytes(), SERVED[match.group(2)])

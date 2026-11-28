@@ -29,6 +29,8 @@ WORD_GAP = 1.2  # largest gap between words, share of text height
 from pathlib import Path as _Path
 
 _ROOT = _Path(__file__).resolve().parent.parent
+if not (_ROOT / "pyproject.toml").is_file():  # installed with pip, not run from a checkout: keep user data out of site-packages
+    _ROOT = _Path.home() / ".dxf2ifc"
 MAPPINGS_DIR = _ROOT / "mappings"  # confirmed layer mappings, one JSON per layer set
 CACHE_DIR = _ROOT / ".cache"
 

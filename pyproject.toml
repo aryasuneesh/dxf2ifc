@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dxf2ifc"
+version = "1.0.0"
+description = "Convert 2D DXF floor plans into checked IFC4 / IFC2X3 BIM models, with a 3D viewer and review page"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dynamic = ["dependencies"]
+keywords = ["bim", "ifc", "dxf", "cad", "floor plan", "architecture"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+dxf2ifc = "dxf2ifc.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/aryasuneesh/dxf2ifc"
+
+[tool.setuptools]
+packages = ["dxf2ifc"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.package-data]
+dxf2ifc = ["*.html", "vendor/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

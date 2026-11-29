@@ -124,8 +124,9 @@ def plan_image(plan, drawing=None, bbox=None, size=1500, highlight=None, _lines=
         hx1, hy1, hx2, hy2 = highlight
         ax.plot([hx1, hx2, hx2, hx1, hx1], [hy1, hy1, hy2, hy2, hy1], color="#1144cc", linewidth=1.6, linestyle="--")
 
-    ax.set_xlim(x1, x2)
-    ax.set_ylim(y1, y2)
+    ax.margins(0)
+    ax.dataLim.set_points(np.array([[x1, y1], [x2, y2]], float))  # the view to show; fixed limits plus "datalim" would warn on every plan
+    ax.autoscale_view()
     ax.set_aspect("equal", adjustable="datalim")  # the axes fill the picture, so its edges are exactly the limits
     ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)

@@ -296,6 +296,6 @@ The tests generate their own drawings (`tests/fixtures.py`), so no real plan is 
 
 ## Team and licence
 
-Built by **team MADS** at the University of Luxembourg Student AI Lab hackathon, 2026.
+Built by **MADS Crew** at the University of Luxembourg Student AI Lab hackathon, 2026.
 
 Released under the [MIT licence](LICENSE).

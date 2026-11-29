@@ -26,6 +26,8 @@ from . import config
 from .schema import level
 from .viewer import fonts_css
 
+FAVICON = '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http%3A//www.w3.org/2000/svg\' viewBox=\'0 0 32 32\'%3E%3Crect width=\'32\' height=\'32\' rx=\'8\' fill=\'%230171b9\'/%3E%3Cg stroke=\'%23fff\' stroke-width=\'1.8\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M8 11 L16 7 L24 11 L16 15 Z\' fill=\'%23fff\'/%3E%3Cpath d=\'M8 11 V20 L16 24 V15 Z\' fill=\'%23fff\' fill-opacity=\'.55\'/%3E%3Cpath d=\'M16 15 V24 L24 20 V11 Z\' fill=\'%23fff\' fill-opacity=\'.25\'/%3E%3C/g%3E%3C/svg%3E">'  # the dxf2ifc mark, as the browser tab icon
+
 HEX = {name: "#%02x%02x%02x" % tuple(round(c * 255) for c in rgb) for name, rgb in config.CONFIDENCE_COLOURS.items()}
 NOT_MODELLED = ["Curved walls", "Beams", "Ramps", "Roofs", "Furniture not drawn as a named block",
                 "Anything shown only on sections or elevations (true heights, level changes)"]
@@ -368,7 +370,7 @@ def write_review(plan, checks, out_path, drawing=None, ifc_path=None) -> Path:
     boxes, ids, lines = _boxes(plan), _ifc_ids(ifc_path, source["file"]), _line_array(drawing)
     levels = Counter(level(e["confidence"]) for e in elements.values())
     kinds = Counter(o["kind"] for o in plan["openings"])
-    out = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Review: {esc(source['file'])}</title>",
+    out = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Review: {esc(source['file'])}</title>" + FAVICON,
            "<meta name='viewport' content='width=device-width,initial-scale=1'>",
            f"<style>{fonts_css()}{STYLE}</style></head><body>",
            "<nav aria-label='Sections'><div class='in'><a id='home' class='brand' target='_top'>dxf2ifc</a><a href='#plan' data-i18n='plan'>Plan</a>"

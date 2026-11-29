@@ -175,7 +175,7 @@ def write_compare(out_path, title) -> None:
     Path(out_path).write_text(COMPARE.replace("__TITLE__", html.escape(title)).replace("__FONTS__", fonts_css()), encoding="utf-8")
 
 
-COMPARE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>__TITLE__: plan and 3D</title>
+COMPARE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>__TITLE__: plan and 3D</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230171b9'/%3E%3Cg stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M8 11 L16 7 L24 11 L16 15 Z' fill='%23fff'/%3E%3Cpath d='M8 11 V20 L16 24 V15 Z' fill='%23fff' fill-opacity='.55'/%3E%3Cpath d='M16 15 V24 L24 20 V11 Z' fill='%23fff' fill-opacity='.25'/%3E%3C/g%3E%3C/svg%3E">
 <style>__FONTS__html,body{margin:0;height:100%;background:#f5f9fc;color:#13202d;font:14px Sen,"Segoe UI",system-ui,sans-serif}
 body{display:flex;flex-direction:column} header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #dce5ee}
 header b{font-family:Domine,Georgia,serif;color:#0b2a44;font-size:15px} header span{color:#5a6b7b}

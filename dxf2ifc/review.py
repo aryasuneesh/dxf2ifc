@@ -249,15 +249,18 @@ FEEDBACK = r"""<h2 id='send' data-i18n='notesH'>Review notes (optional)</h2>
 const FILE = __FILE__, LOCAL = location.protocol === 'file:';
 const KEY = 'dxf2ifc:' + FILE + ':' + location.pathname, items = [...document.querySelectorAll('.item')];
 const form = document.getElementById('feedback'), $ = id => document.getElementById(id);
+const HOME = location.protocol.startsWith('http') ? '/' : location.pathname.split('/').slice(-3, -2)[0] === 'plans' ? '../../START%20HERE.html' : '';
+if (HOME) $('home').href = HOME;
+if (window.top !== window) document.querySelector('nav a.both').hidden = true;  // already side by side
 const L = {
- en: {}, fr: {plan: 'Plan', assumed: 'Valeurs supposées', review: 'À revoir', rooms: 'Pièces', checks: 'Exigences', view3d: 'Vue 3D', notesNav: 'Remarques',
+ en: {}, fr: {plan: 'Plan', assumed: 'Valeurs supposées', review: 'À revoir', rooms: 'Pièces', checks: 'Exigences', view3d: 'Vue 3D', both: 'Plan + 3D', notesNav: 'Remarques',
   verify: 'À VÉRIFIER', planH: 'Le plan', assumedH: 'Valeurs supposées', reviewH: 'À revoir', roomsH: 'Pièces', checksH: 'Exigences minimales', notInH: 'Absent du modèle',
   howH: 'Comment lire cette page', how1: 'Le plan : manque-t-il quelque chose, ou est-ce mal placé ?', how2: 'À revoir : les points incertains, du moins sûr au plus sûr. « show in 3D » ouvre l’élément.',
   how3: 'Marquer chaque point est facultatif ; vos remarques peuvent être enregistrées en fichier en bas.', ok: 'Juste', wrong: 'Faux', unsure: 'Incertain', comment: 'Commentaire (facultatif)',
   notesH: 'Remarques de revue (facultatif)', notesP: 'Les marques et commentaires restent dans ce navigateur pendant votre travail. Enregistrez-les en fichier pour garder une trace de la revue.',
   name: 'Nom ou initiales', role: 'Fonction', rStruct: 'Ingénieur structure', rMep: 'Ingénieur techniques', rArch: 'Architecte', rBim: 'Modeleur BIM', rOther: 'Autre',
   general: 'Remarques générales sur ce modèle', saveJson: 'Enregistrer (.json)', saveTxt: 'Enregistrer en texte (.txt)', marked: 'points notés sur', kept: 'gardé'},
- de: {plan: 'Plan', assumed: 'Annahmen', review: 'Zu prüfen', rooms: 'Räume', checks: 'Anforderungen', view3d: '3D-Ansicht', notesNav: 'Notizen',
+ de: {plan: 'Plan', assumed: 'Annahmen', review: 'Zu prüfen', rooms: 'Räume', checks: 'Anforderungen', view3d: '3D-Ansicht', both: 'Plan + 3D', notesNav: 'Notizen',
   verify: 'ZU PRÜFEN', planH: 'Der Plan', assumedH: 'Angenommene Werte', reviewH: 'Zu prüfen', roomsH: 'Räume', checksH: 'Mindestanforderungen', notInH: 'Nicht im Modell',
   howH: 'So lesen Sie diese Seite', how1: 'Der Plan: fehlt etwas oder liegt etwas falsch?', how2: 'Zu prüfen: die unsicheren Punkte, die unsichersten zuerst. „show in 3D“ öffnet das Element.',
   how3: 'Das Bewerten ist optional; Ihre Notizen können unten als Datei gespeichert werden.', ok: 'Richtig', wrong: 'Falsch', unsure: 'Unsicher', comment: 'Kommentar (optional)',
@@ -326,7 +329,7 @@ h1,h2{font-family:Domine,Georgia,serif;color:var(--navy)} h1{font-size:30px;marg
 h2{font-size:22px;margin:44px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--line)}
 nav{position:sticky;top:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:2;font-size:14px}
 nav .in{max-width:1040px;margin:0 auto;padding:10px 24px;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
-nav b{font-family:Domine,Georgia,serif;color:var(--navy);margin-right:14px}
+nav a.brand{font-family:Domine,Georgia,serif;font-weight:700;color:var(--navy);margin-right:10px;padding-left:0} nav a.brand:not([href]):hover{background:none;color:var(--navy)}
 nav a{padding:4px 10px;border-radius:8px;text-decoration:none;color:var(--soft);transition:background .2s,color .2s} nav a:hover{background:var(--tint);color:var(--blue)}
 nav select{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit;background:#fff}
 a{color:var(--blue)} :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -368,10 +371,10 @@ def write_review(plan, checks, out_path, drawing=None, ifc_path=None) -> Path:
     out = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Review: {esc(source['file'])}</title>",
            "<meta name='viewport' content='width=device-width,initial-scale=1'>",
            f"<style>{fonts_css()}{STYLE}</style></head><body>",
-           "<nav aria-label='Sections'><div class='in'><b>dxf2ifc</b><a href='#plan' data-i18n='plan'>Plan</a>"
+           "<nav aria-label='Sections'><div class='in'><a id='home' class='brand' target='_top'>dxf2ifc</a><a href='#plan' data-i18n='plan'>Plan</a>"
            "<a href='#assumed' data-i18n='assumed'>Assumed values</a><a href='#review' data-i18n='review'>To review</a>"
            "<a href='#rooms' data-i18n='rooms'>Rooms</a><a href='#checks' data-i18n='checks'>Requirements</a>"
-           "<a href='viewer.html' target='viewer' data-i18n='view3d'>3D view</a><a href='#send' data-i18n='notesNav'>Notes</a>"
+           "<a href='viewer.html' target='viewer' data-i18n='view3d'>3D view</a><a href='compare.html' target='_top' data-i18n='both' class='both'>Plan + 3D</a><a href='#send' data-i18n='notesNav'>Notes</a>"
            "<select id='lang' aria-label='Language'><option value='en'>EN</option><option value='fr'>FR</option>"
            "<option value='de'>DE</option></select></div></nav><main>",
            f"<h1>{esc(source['file'])}</h1>",

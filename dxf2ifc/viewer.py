@@ -179,10 +179,15 @@ COMPARE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>_
 <style>__FONTS__html,body{margin:0;height:100%;background:#f5f9fc;color:#13202d;font:14px Sen,"Segoe UI",system-ui,sans-serif}
 body{display:flex;flex-direction:column} header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #dce5ee}
 header b{font-family:Domine,Georgia,serif;color:#0b2a44;font-size:15px} header span{color:#5a6b7b}
-main{flex:1;display:flex;min-height:0} iframe{flex:1;border:0;min-width:0;background:#fff} iframe+iframe{border-left:1px solid #dce5ee}</style>
-</head><body><header><b>__TITLE__</b><span>The plan and what to check on the left, the 3D model on the right. "show in 3D" opens an element on the right.</span></header>
+main{flex:1;display:flex;min-height:0} iframe{flex:1;border:0;min-width:0;background:#fff} iframe+iframe{border-left:1px solid #dce5ee}
+header a{color:#0b2a44;text-decoration:none;font-family:Domine,Georgia,serif;font-weight:700} header a[href]:hover{color:#0171b9} header nav{margin-left:auto;display:flex;gap:4px}
+header nav a{font:13.5px Sen,sans-serif;color:#5a6b7b;padding:4px 9px;border-radius:8px} header nav a:hover{background:#e8f2fa}</style>
+</head><body><header><a id="home">dxf2ifc</a><b>__TITLE__</b><span>The plan and what to check on the left, the 3D model on the right.</span>
+<nav><a href="viewer.html">3D only</a><a href="review.html">Report only</a></nav></header>
 <main><iframe src="review.html" title="Plan and review list"></iframe>
-<iframe src="viewer.html" name="viewer" title="3D model"></iframe></main></body></html>"""
+<iframe src="viewer.html" name="viewer" title="3D model"></iframe></main>
+<script>const HOME = location.protocol.startsWith("http") ? "/" : location.pathname.split("/").slice(-3, -2)[0] === "plans" ? "../../START%20HERE.html" : "";
+if (HOME) document.getElementById("home").href = HOME;</script></body></html>"""
 
 
 

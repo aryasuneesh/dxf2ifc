@@ -15,8 +15,10 @@ body.noside{--sidew:0px}
 
 /* top bar */
 #top{position:fixed;top:0;left:0;right:0;height:48px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 12px;z-index:20}
-.brand{display:flex;align-items:center;gap:9px;min-width:0} .brand svg{flex:none}
-.brand b{font-family:Domine,Georgia,serif;font-size:16px;color:var(--navy)} .brand .file{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28vw}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none} .brand svg{flex:none} a.brand[href]:hover b{color:var(--blue)}
+#top .file{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:24vw}
+.pages{display:flex;gap:2px;margin-left:6px} .pages a{padding:4px 9px;border-radius:8px;color:var(--soft);text-decoration:none;font-size:13.5px} .pages a:hover{background:var(--tint);color:var(--blue)}
+.brand b{font-family:Domine,Georgia,serif;font-size:16px;color:var(--navy)} 
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:#fdecea;color:var(--bad);white-space:nowrap}
 .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
 @keyframes pulse{50%{opacity:.3}}
@@ -86,9 +88,6 @@ td:first-child{color:var(--soft);white-space:nowrap;padding-right:10px;width:1%}
 .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
 .btn:hover{border-color:var(--blue);color:var(--blue)} .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff} .btn.primary:hover{background:var(--blue-d);color:#fff}
 .hint{color:var(--soft);font-size:12.5px}
-.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-.stat div{background:var(--tint2);border-radius:8px;padding:7px 8px} .stat b{display:block;font-size:17px;color:var(--navy);font-family:Domine,Georgia,serif}
-.stat span{font-size:11.5px;color:var(--soft)}
 
 /* 2D plan: a tab on the right edge, the plan opens as a pop-up */
 #plantab{position:fixed;top:50%;right:var(--sidew);transform:translateY(-50%);writing-mode:vertical-rl;background:var(--blue);color:#fff;border:0;border-radius:10px 0 0 10px;padding:16px 8px;cursor:pointer;
@@ -157,7 +156,7 @@ body.reviewing #legend{opacity:0;pointer-events:none}
 #tip td{font-size:12px;padding:1px 4px;border:0} #tip td:first-child{padding-left:0}
 
 @media (max-width:1000px){#vhead{right:130px;left:64px} #review{left:64px}}
-@media (max-width:760px){.brand .file,.chip,#cmode .lbl{display:none} #vhead{top:auto;bottom:40px;left:60px;right:12px} #legend{display:none}}
+@media (max-width:760px){#top .file,.pages,.chip,#cmode .lbl{display:none} #vhead{top:auto;bottom:40px;left:60px;right:12px} #legend{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head><body>
@@ -165,8 +164,9 @@ body.reviewing #legend{opacity:0;pointer-events:none}
 <div id="labels" aria-hidden="true"></div>
 
 <header id="top">
-  <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0171b9"/><path d="M6 18 L6 10 L13 6 L20 10 L20 18 L13 22 Z M6 10 L13 14 L20 10 M13 14 L13 22" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
-  <b>dxf2ifc</b><span class="file" title="__TITLE__">__TITLE__</span></div>
+  <a class="brand" id="home" target="_top" title="dxf2ifc home"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#0171b9"/><path d="M6 18 L6 10 L13 6 L20 10 L20 18 L13 22 Z M6 10 L13 14 L20 10 M13 14 L13 22" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+  <b>dxf2ifc</b></a><span class="file" title="__TITLE__">__TITLE__</span>
+  <nav class="pages" aria-label="Pages"><a href="review.html" target="_top" data-i18n="pReport">Report</a><a href="compare.html" target="_top" data-i18n="pBoth">Plan + 3D</a></nav>
   <span class="chip" data-i18n="verify">To be verified</span>
   <span class="grow"></span>
   <div class="seg" id="cmode" role="group" aria-label="Colours"><button data-colour="model" aria-pressed="true" data-i18n="cModel">Model</button><button data-colour="confidence" aria-pressed="false" data-i18n="cConf">Confidence</button></div>
@@ -278,7 +278,7 @@ const L = {
   high: "probably right", medium: "worth a look", low: "check this", confNote: "Added by dxf2ifc: how sure the converter is about each element.",
   windows: "windows", nothing: "Click an element to see its properties. Shift + click adds more.", model: "Model", storeys: "Storeys", elements: "Elements", toReview: "To review",
   type: "Type", nameL: "Name", storey: "Storey", material: "Material", confidence: "Confidence", rule: "Rule", file: "Drawing", layer: "Layer", handles: "Entities",
-  printed: "Printed area", gid: "IFC GlobalId", gIdentity: "Identity", gSource: "From the drawing", gData: "Properties and quantities", gSensor: "Sensors (simulated)",
+  printed: "Printed area", gid: "IFC GlobalId", gIdentity: "Identity", gContents: "Contents", pReport: "Report", pBoth: "Plan + 3D", gReview: "Review", gSource: "From the drawing", gData: "Properties and quantities", gSensor: "Sensors (simulated)",
   selected: "elements selected", totals: "Totals", frameB: "Frame", isolateB: "Isolate", hideB: "Hide", clearB: "Clear", copy: "Copy", copied: "Copied",
   mouse: "<kbd>Click</kbd> select · <kbd>Drag</kbd> orbit · <kbd>Right drag</kbd> pan · <kbd>Wheel</kbd> zoom", mousePad: "<kbd>Click</kbd> select · <kbd>Two fingers</kbd> orbit · <kbd>⇧ two fingers</kbd> pan · <kbd>Pinch</kbd> zoom",
   howTo: "Press <b>Next</b> for the first point. Similar elements are grouped: they blink in the model and one answer covers them.",
@@ -317,7 +317,7 @@ const L = {
   high: "probablement juste", medium: "à regarder", low: "à vérifier", confNote: "Ajouté par dxf2ifc : le degré de certitude du convertisseur pour chaque élément.",
   windows: "fenêtres", nothing: "Cliquez un élément pour voir ses propriétés. Maj + clic en ajoute.", model: "Modèle", storeys: "Niveaux", elements: "Éléments", toReview: "À revoir",
   type: "Type", nameL: "Nom", storey: "Niveau", material: "Matériau", confidence: "Confiance", rule: "Règle", file: "Dessin", layer: "Calque", handles: "Entités",
-  printed: "Surface indiquée", gid: "IFC GlobalId", gIdentity: "Identité", gSource: "Issu du dessin", gData: "Propriétés et quantités", gSensor: "Capteurs (simulés)",
+  printed: "Surface indiquée", gid: "IFC GlobalId", gIdentity: "Identité", gContents: "Contenu", pReport: "Rapport", pBoth: "Plan + 3D", gReview: "Revue", gSource: "Issu du dessin", gData: "Propriétés et quantités", gSensor: "Capteurs (simulés)",
   selected: "éléments sélectionnés", totals: "Totaux", frameB: "Cadrer", isolateB: "Isoler", hideB: "Masquer", clearB: "Effacer", copy: "Copier", copied: "Copié",
   mouse: "<kbd>Clic</kbd> sélection · <kbd>Glisser</kbd> orbite · <kbd>Clic droit</kbd> déplacer · <kbd>Molette</kbd> zoom", mousePad: "<kbd>Clic</kbd> sélection · <kbd>Deux doigts</kbd> orbite · <kbd>⇧ deux doigts</kbd> déplacer · <kbd>Pincer</kbd> zoom",
   howTo: "Appuyez sur <b>Suivant</b> pour le premier point. Les éléments semblables sont groupés : ils clignotent et une réponse vaut pour tous.",
@@ -356,7 +356,7 @@ const L = {
   high: "wahrscheinlich richtig", medium: "ansehen", low: "prüfen", confNote: "Von dxf2ifc ergänzt: wie sicher der Konverter bei jedem Element ist.",
   windows: "Fenster", nothing: "Ein Element anklicken zeigt seine Eigenschaften. Umschalt + Klick fügt hinzu.", model: "Modell", storeys: "Geschosse", elements: "Elemente", toReview: "Zu prüfen",
   type: "Typ", nameL: "Name", storey: "Geschoss", material: "Material", confidence: "Sicherheit", rule: "Regel", file: "Zeichnung", layer: "Layer", handles: "Objekte",
-  printed: "Angegebene Fläche", gid: "IFC GlobalId", gIdentity: "Identität", gSource: "Aus der Zeichnung", gData: "Eigenschaften und Mengen", gSensor: "Sensoren (simuliert)",
+  printed: "Angegebene Fläche", gid: "IFC GlobalId", gIdentity: "Identität", gContents: "Inhalt", pReport: "Bericht", pBoth: "Plan + 3D", gReview: "Prüfung", gSource: "Aus der Zeichnung", gData: "Eigenschaften und Mengen", gSensor: "Sensoren (simuliert)",
   selected: "Elemente ausgewählt", totals: "Summen", frameB: "Einpassen", isolateB: "Isolieren", hideB: "Ausblenden", clearB: "Leeren", copy: "Kopieren", copied: "Kopiert",
   mouse: "<kbd>Klick</kbd> wählen · <kbd>Ziehen</kbd> drehen · <kbd>Rechts ziehen</kbd> verschieben · <kbd>Rad</kbd> zoomen", mousePad: "<kbd>Klick</kbd> wählen · <kbd>Zwei Finger</kbd> drehen · <kbd>⇧ zwei Finger</kbd> verschieben · <kbd>Spreizen</kbd> zoomen",
   howTo: "<b>Weiter</b> zeigt den ersten Punkt. Ähnliche Elemente sind gruppiert: sie blinken, eine Antwort gilt für alle.",
@@ -557,12 +557,12 @@ const lvl = d => d.level ? `<span class="lvl"><i style="background:${COLOURS[d.l
 
 // ---------------------------------------------------------------- properties panel (always), like Blender's
 const rowsHtml = rows => "<table>" + rows.filter(r => r[1] !== "" && r[1] != null).map(([k, v, raw]) => `<tr><td>${esc(k)}</td><td>${raw ? v : esc(v)}</td></tr>`).join("") + "</table>";
-function overview() {
-  const n = Object.fromEntries(Object.entries(groups).map(([k, g]) => [k, g.children.length]));
-  $("props").innerHTML = `<h3>${esc(SETUP.title)}</h3><div class="sub">${esc(t("model"))} · ${SETUP.storeys.map(s => esc(s.name)).join(", ")}</div>
-    <div class="stat"><div><b>${meshes.length}</b><span>${esc(t("elements"))}</span></div><div><b>${n.walls || 0}</b><span>${esc(kindName("walls"))}</span></div><div><b>${n.rooms || 0}</b><span>${esc(kindName("rooms"))}</span></div>
-    <div><b>${n.openings || 0}</b><span>${esc(kindName("openings"))}</span></div><div><b>${SETUP.storeys.length}</b><span>${esc(t("storeys"))}</span></div><div><b>${QUESTIONS.length}</b><span>${esc(t("toReview"))}</span></div></div>
-    <p class="hint">${esc(t("nothing"))}</p>`;
+function overview() {  // plain rows, like the element properties: what the model holds, then what needs a look
+  const kinds = Object.entries(groups).map(([k, g]) => [k, g.children.length]).filter(([, c]) => c).sort((x, y) => y[1] - x[1]);
+  $("props").innerHTML = `<h3>${esc(SETUP.title)}</h3><div class="sub">${esc(t("model"))}</div>`
+    + `<div class="grp">${esc(t("gContents"))}</div>` + rowsHtml([[t("storeys"), SETUP.storeys.map(s => s.name).join(", ")], ...kinds.map(([k, c]) => [kindName(k).replace(/^./, ch => ch.toUpperCase()), c]), [t("elements"), meshes.length]])
+    + `<div class="grp">${esc(t("gReview"))}</div>` + rowsHtml([[t("toReview"), QUESTIONS.length]])
+    + `<p class="hint">${esc(t("nothing"))}</p>`;
 }
 function showProps(ms) {
   if (!ms || !ms.length) return overview();
@@ -1221,6 +1221,9 @@ addEventListener("keydown", e => {
 $("help").onclick = e => { if (e.target.id === "help") $("help").hidden = true; };
 $("lang").onchange = e => { lang = e.target.value; try { localStorage.setItem("dxf2ifc-lang", lang); } catch {} applyLang(); paint(); buildOutliner(); showProps(selection); hints(); sync(); rstatus();
   if (reviewOn) { if (picked) describe(picked); else if (step < 0) $("el").innerHTML = `<p>${t("howTo")}</p>`; } };
+const HOME = location.protocol.startsWith("http") ? "/" : /\/plans\/[^\/]+\/[^\/]+$/.test(location.pathname) ? "../../START%20HERE.html" : "";
+if (HOME) $("home").href = HOME;
+if (window.top !== window) document.querySelector("#top .pages").hidden = true;  // inside the side-by-side page
 window.viewer = { select, meshes, camera: () => camera, controls, THREE, view, handles, secBox, toggleSection, openPlan, setReview };  // for scripted views and screenshots
 const fromHash = () => location.hash.length > 1 && select(decodeURIComponent(location.hash.slice(1)));
 function resize() {
